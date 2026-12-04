@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,16 +175,11 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="closures"><a class="header" href="#closures">Closures</a></h1>
-<p>We’ve gone over functions before, and while incredibly useful there’s a few more
-tricks worth mentioning.</p>
-<p>We’ll also be talking about closures, an anonymous function with the ability to
-<em>close over</em> its environment, allowing the function to use and manipulate things
-from its environment.</p>
+<p>In addition to named functions, Rune supports function pointers and <em>closures</em> —
+anonymous functions that can capture variables from their surrounding scope.</p>
 <h2 id="function-pointers"><a class="header" href="#function-pointers">Function pointers</a></h2>
-<p>Every function can be converted into a function pointer simply by referencing
-its name without calling it.</p>
-<p>This allows for some really neat tricks, like passing in a function which
-represents the operation you want another function to use.</p>
+<p>Any named function can be passed around as a value by referencing its name
+without calling it:</p>
 <pre><code class="language-rune">fn do_thing(op) {
     op(1, 2)
 }
@@ -205,9 +200,8 @@ Result: 3
 Result: -1
 </code></pre>
 <h2 id="closures-1"><a class="header" href="#closures-1">Closures</a></h2>
-<p>Closures are anonymous functions which closes over their environment.
-This means that they capture any variables used inside of the closure, allowing
-them to be used when the function is being called.</p>
+<p>Closures are anonymous functions that capture variables from the scope where
+they are defined, letting you use those variables whenever the closure is called:</p>
 <pre><code class="language-rune">fn work(op) {
     op(1, 2)
 }
@@ -224,12 +218,10 @@ Result: 3
 <p>Hint: Closures which do not capture their environment are <em>identical</em> in
 representation to a function.</p>
 </blockquote>
-<h1 id="functions-outside-of-the-vm"><a class="header" href="#functions-outside-of-the-vm">Functions outside of the Vm</a></h1>
-<p>Now things get <em>really</em> interesting.
-Runestick, the virtual machine driving Rune, has support for passing function
-pointers out of the virtual machine using the <code>Function</code> type.</p>
-<p>This allows you to write code that takes a function constructed in Rune, and use
-it for something else.</p>
+<h2 id="calling-rune-functions-from-rust"><a class="header" href="#calling-rune-functions-from-rust">Calling Rune functions from Rust</a></h2>
+<p>Rune’s virtual machine can also return function pointers and closures to Rust
+through the <code>Function</code> type, so host code can store and invoke callbacks written
+in Rune:</p>
 <pre><code class="language-rust noplaypen">use rune::runtime::Function;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -305,10 +297,10 @@ error: Variable moved
 Error: Failed to build rune sources (see diagnostics for details)
 </code></pre>
 <blockquote>
-<p>Moving indiscriminately applies to types which in principle could be copied
-(like integers). We simply don’t have the necessary type information available
-right now to make that decision. If you know that the value can be copied and
-you want to do so: assign it to a separate variable.</p>
+<p>Note: Moving applies to all captured variables, including primitives that
+could otherwise be copied (like integers), because Rune does not know their
+types at compile time. If you still need a copy outside the closure, assign it
+to a separate variable first.</p>
 </blockquote>
 
                     </main>

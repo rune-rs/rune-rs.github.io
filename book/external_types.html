@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,13 +175,12 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="external-types"><a class="header" href="#external-types">External types</a></h1>
-<p>When a type is declared outside of Rune it is said to be <em>external</em>. External
-types are declared when setting up native modules. And Rune allows various
-levels of integration with the language.</p>
-<p>On the simplest level an external type is entirely opaque. Rune knows nothing
-about it except that it is a value bound to a variable.</p>
-<p>Below is the most simple example of an external type. It’s implemented by
-deriving <a href="https://docs.rs/rune/latest/rune/derive.Any.html">Any</a> which can do a lot of heavy lifting for us.</p>
+<p>Types defined in Rust and registered through a native module are called
+<em>external types</em>. Rune lets you choose how much of an external type to expose
+to scripts.</p>
+<p>At the simplest level, an external type is completely opaque: Rune scripts can
+hold and pass values of that type, but cannot inspect their fields.</p>
+<p>Here is a minimal external type using the <a href="https://docs.rs/rune/latest/rune/derive.Any.html"><code>Any</code></a> derive macro:</p>
 <pre><code class="language-rust noplaypen">use rune::runtime::Vm;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -235,22 +234,20 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
     assert_eq!(output.value, 42);
     Ok(())
 }</code></pre>
-<p>This type isn’t particularly useful. Attempting to access a field on <code>external</code>
-would simply error. We have to instruct Rune how the field is accessed.</p>
-<p>Luckily <a href="https://docs.rs/rune/latest/rune/derive.Any.html">Any</a> allows us to easily do that by marking the fields we want to make
-accessible to Rune with <code>#[rune(get)]</code>.</p>
+<p>With that definition, attempting to read a field on <code>external</code> fails at runtime
+because no fields have been exposed yet.</p>
+<p>To let scripts read a field, annotate it with <code>#[rune(get)]</code>:</p>
 <pre><code class="language-rust noplaypen">#[derive(Debug, Any)]
 struct External {
     #[rune(get)]
     value: u32,
 }</code></pre>
-<p>With our newfound power we can now read <code>external.value</code>.</p>
+<p>Scripts can now read <code>external.value</code>:</p>
 <pre><code class="language-rune">pub fn main(external) {
     println!("{}", external.value);
 }
 </code></pre>
-<p>Setting the value is similarly simple. We simply mark the field with
-<code>#[rune(set)]</code>.</p>
+<p>To allow writes as well, add <code>#[rune(set)]</code>:</p>
 <pre><code class="language-rust noplaypen">#[derive(Debug, Any)]
 struct External {
     #[rune(get, set)]
@@ -265,9 +262,8 @@ struct External {
 <p>Note: See the section about <a href="./field_functions.html">Field Functions</a> for a
 complete reference of the available attributes.</p>
 </blockquote>
-<h1 id="external-enums"><a class="header" href="#external-enums">External enums</a></h1>
-<p>Enums have a few more tricks that we need to cover. We want to be able to
-<em>pattern match</em> and <em>construct</em> external enums.</p>
+<h2 id="external-enums"><a class="header" href="#external-enums">External enums</a></h2>
+<p>External enums can also be <em>pattern matched</em> and <em>constructed</em> from Rune.</p>
 <p>There are three kinds of variants in an enum:</p>
 <ul>
 <li>Unit variants which have no fields. E.g. <code>External::Unit</code>.</li>
@@ -308,7 +304,7 @@ that pattern matching will only see fields that are annotated with
     match external {
         External::First(a) =&gt; a,
         External::Second(b) =&gt; b,
-        External::Third { c } =&gt; b,
+        External::Third { c } =&gt; c,
     }
 }
 </code></pre>

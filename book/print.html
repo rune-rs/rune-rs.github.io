@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -256,39 +256,50 @@ you. It’s still early days. The compiler is very much in flux and a
 miscompilation will definitely cause the wrong closure to be called. You know,
 the one that <em>doesn’t</em> perform your security checks 😅.</p>
 <p>But the more poking and prodding people do, the more issues will be found. Every
-solved issue brings Rune one step close to being production ready. Every set of
+solved issue brings Rune one step closer to being production ready. Every set of
 eyeballs that takes a look can bring fresh perspective and ideas, making the
 project better for me and everyone else.</p>
 <p>I really want to thank Jonathan Turner and all the contributors to the Rhai
-project. They have been an an immense inspiration to me.</p>
+project. They have been an immense inspiration to me.</p>
 <p>You can find the project <a href="https://github.com/rune-rs/rune/">on its GitHub page</a>. I hope you’ll enjoy using
 it as much as I’ve enjoyed making it!</p>
 <p>— John-John Tedro</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
-<p>Welcome the <em>The Rune Programming Language</em>, a reference guide that will
-familiarize yourself with Rune.</p>
-<p>Rune is an open source embeddable dynamic programming language that compiles and
-runs on a virtual machine called Runestick (thanks Brendan).</p>
-<p>The goal of Rune is to reimagine Rust as a dynamic programming language. Trying
-to mimic as many concepts as possible, and remixing the ones which do not
-translate directly. We do this by using the same syntax as Rust. But a few
-additions are inevitable because certain things are just done differently when
-you have a dynamic environment.</p>
-<p>I also concede that a number of program correctness features you get through
-static typing will be sorely lacking. The tradeoff you get for this are fast
-compilation times and <em>duck typing</em>, sometimes leading to more concise and
-compact code. <a href="https://python.org">Python</a> is a great example of this, and is along with <a href="https://github.com/jonathandturner/rhai">Rhai</a> and
-<a href="http://www.lua.org/">Lua</a> biggest inspirations for this project.</p>
-<p>To read this book, you will definitely want to go to <a href="https://github.com/rune-rs/rune/">the GitHub project</a> and
-grab yourself a clone of it. All the examples are in there, and it’s highly
-recommended that you run and tinker them yourself as you encounter them.</p>
-<p>With that out of the way, let’s get started. We have a bit to go through.</p>
+<p>Welcome to <em>The Rune Programming Language</em>, a guide to writing and embedding
+Rune.</p>
+<p>Rune is an open-source, embeddable dynamic programming language for Rust. It
+lets you add user-editable scripting to a Rust application without recompiling
+the host program. Scripts compile to compact bytecode and run on a stack-based
+virtual machine inside your application.</p>
+<p>Rune uses Rust-like syntax and borrows many of Rust’s core concepts — structs,
+enums, pattern matching, closures, modules, and <code>async</code>/<code>await</code> — while leaving
+out static type annotations and borrow checking. Because types are checked at
+runtime rather than compile time, you trade some of Rust’s compile-time
+guarantees for fast compilation and <em>duck typing</em> (where values are accepted as
+long as they support the operations you use on them), often leading to shorter
+scripts. <a href="https://python.org">Python</a>, <a href="https://github.com/jonathandturner/rhai">Rhai</a>, and <a href="http://www.lua.org/">Lua</a> are the main inspirations for this design.</p>
+<p>You can try snippets directly in the <a href="https://rune-rs.github.io/play/">online playground</a>, or clone
+<a href="https://github.com/rune-rs/rune/">the GitHub repository</a> to run and modify the book’s examples locally.</p>
+<p>Let’s start by running your first Rune script.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting Started</a></h1>
-<p>The first thing you need to learn about in Rune is the <code>dbg</code> function. This is
-used to “debug” values provided to it in order to understand them. Anything can
-be provided to it, and it will do its best to describe it.</p>
+<p>By convention, Rune source files use the <code>.rn</code> extension. Throughout this book,
+we run examples with <code>rune-cli</code>, the command-line tool included in the
+repository.</p>
+<p>Here is <code>"Hello World"</code> in Rune:</p>
+<pre><code class="language-rune">println!("Hello World");
+</code></pre>
+<p>Run it from a clone of the Rune repository with:</p>
+<pre><code class="language-text">$&gt; cargo run --bin rune -- run scripts/book/getting_started/hello_world.rn
+Hello World
+</code></pre>
+<p>Notice that this script runs top-level code directly without a <code>main</code> function.
+We will look at both standalone scripts and full programs with a <code>main</code> function
+in the next chapter.</p>
+<h2 id="inspecting-values-with-dbg"><a class="header" href="#inspecting-values-with-dbg">Inspecting values with <code>dbg!</code></a></h2>
+<p>When learning Rune or troubleshooting a script, the <code>dbg!</code> macro prints a
+readable description of any value you pass to it:</p>
 <pre><code class="language-rune">fn function() {
     42
 }
@@ -303,49 +314,32 @@ dbg!(function);
 dbg!(drop);
 dbg!(closure);
 </code></pre>
-<blockquote>
-<p><strong>Note</strong>: by convention Rune uses files ending in .rn.</p>
-</blockquote>
-<pre><code class="language-text">$&gt; cargo run -- run scripts/book/getting_started/dbg.rn
+<pre><code class="language-text">$&gt; cargo run --bin rune -- run scripts/book/getting_started/dbg.rn
 [1, 2, 3]
 '今'
 dynamic function (at: 0x1a)
 native function (0x1bd03b8ee40)
 dynamic function (at: 0x17)
 </code></pre>
-<p>The default <code>dbg</code> implementation outputs information on its arguments to stdout.
-But its exact behavior can differ depending on how the environment is
-configured. When Rune is embedded into a larger application it might for example
-be more suitable to output to a log file.</p>
-<p>Rune also provides <code>print!</code> and <code>println!</code> macros which can be used to format
-directly to stdout, but these cannot be relied on to be present to the same
-degree as <code>dbg</code>. However for our purposes we will be using <code>rune-cli</code>, which has
-all of these modules installed. This is also what was used to run the above
-code.</p>
-<p>So for a more formal introduction, here is the official Rune <code>"Hello World"</code>:</p>
-<pre><code class="language-rune">println!("Hello World");
-</code></pre>
-<pre><code class="language-text">$&gt; cargo run -- run scripts/book/getting_started/hello_world.rn
-Hello World
-</code></pre>
-<p>So now you know how to run Rune scripts. Well done! Let’s move on to the next
-chapter.</p>
+<p>In <code>rune-cli</code>, <code>dbg!</code>, <code>print!</code>, and <code>println!</code> write to standard output. When
+Rune is embedded inside another application, the host decides which output
+functions are installed and where they write — for example, to a log file or an
+in-app console instead of stdout.</p>
+<p>Now that you can run Rune scripts, let’s walk through the core concepts of the
+language.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="concepts"><a class="header" href="#concepts">Concepts</a></h1>
-<p>This chapter covers common concepts that appear in almost all programming
-languages, and how they work in Rune.</p>
-<p>Hopefully these should be familiar to anyone who’s used imperative programming
-languages before. We’ll try to take each concept and describe how they work with
-examples, one at a time.</p>
+<p>This chapter introduces the core building blocks of Rune, from scripts and
+modules to functions, variables, control flow, and pattern matching.</p>
+<p>If you have used an imperative programming language before, most of these ideas
+will feel familiar. Each section covers one concept with runnable examples.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="scripts"><a href="#scripts" class="header">Scripts</a></h1>
-<p>Rune can be run in a special mode called a “script” mode. This is the simplest
-way of using Rune.</p>
-<p>This is intended to support what looks like inline execution of code, and is
-implemented to allow for evaluating expressions like <code>value + 40</code>.</p>
-<p>In order to run a program in script mode <a href="https://docs.rs/rune/latest/rune/struct.Options.html#method.script"><code>Options::script</code></a> has to be set,
-any implicit arguments passed into the script must then be specified through
-<a href="https://docs.rs/rune/latest/rune/struct.Build.html#method.with_args"><code>Prepare::with_args</code></a>.</p>
+<h1 id="scripts"><a class="header" href="#scripts">Scripts</a></h1>
+<p>The simplest way to use Rune is <em>script mode</em>. Instead of defining a <code>main</code>
+function, a script contains top-level statements or a single expression — such as
+<code>value + 40</code> — that runs from start to finish.</p>
+<p>When embedding Rune in Rust, enable script mode with <a href="https://docs.rs/rune/latest/rune/struct.Options.html#method.script"><code>Options::script</code></a> and
+declare any top-level arguments the script expects with <a href="https://docs.rs/rune/latest/rune/struct.Build.html#method.with_args"><code>Build::with_args</code></a>:</p>
 <pre><code class="language-rust noplaypen">use rune::support::Result;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -407,26 +401,25 @@ fn compile(context: &amp;Context, script: &amp;str) -&gt; Result&lt;Arc&lt;Unit&
     let unit = Arc::try_new(unit)?;
     Ok(unit)
 }</code></pre>
-<p>Behind the scenes script mode defines an unnamed function which can be addressed
-as <code>Hash::EMPTY</code>. The arguments that has to be passed into this function is
-defined through <a href="https://docs.rs/rune/latest/rune/struct.Build.html#method.with_args"><code>Prepare::with_args</code></a>. These variables are <em>not</em> global
-variables. They are not addressible from other functions.</p>
+<p>Behind the scenes, script mode wraps the top-level code in an unnamed function
+identified by <code>Hash::EMPTY</code>. The arguments registered with <a href="https://docs.rs/rune/latest/rune/struct.Build.html#method.with_args"><code>Build::with_args</code></a>
+become the parameters of that function. They are local to the script body, not
+global variables, so other functions defined in the file cannot read them
+directly.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="items-and-imports"><a class="header" href="#items-and-imports">Items and imports</a></h1>
-<p>Everything in Rune has a unique name. Every function, type, and import. This
-name is what identifies that thing, and is called its <em>item</em>. Rune performs
-compile time checks to make sure that every item we try to use actually exists.</p>
-<p>The following are examples of items in Rune:</p>
+<p>Every function, type, constant, and module in Rune has a unique path called an
+<em>item</em>. Rune checks at compile time that every item your script refers to
+actually exists.</p>
+<p>Here are two examples of items from the standard library:</p>
 <ul>
 <li><code>std::result::Result</code> (a type)</li>
 <li><code>std::iter::once</code> (a function)</li>
 </ul>
-<p>The first refers to the <code>Result</code> enum, and the second is the <code>once</code> function.
-They both live within their corresponding <code>std</code> module. <code>Result</code> is a bit
-special even, since it’s part of the <em>prelude</em>, allowing us to use it without
-importing it. But what about <code>once</code>?</p>
-<p>If we wanted to use <code>once</code> we would have to import it first with a <code>use</code>
-statement:</p>
+<p>Both live inside modules under <code>std</code>. Common items like <code>Result</code> are part of the
+<em>prelude</em> — the set of items automatically brought into scope for every script —
+so you can use them without importing them. Other items, like <code>once</code>, must be
+imported first with a <code>use</code> statement:</p>
 <pre><code class="language-rune">use std::iter::once;
 
 let it = once(0);
@@ -453,12 +446,13 @@ error: Missing item Foo::new
 Error: Failed to build rune sources (see diagnostics for details)
 </code></pre>
 <p>Every item used in a Rune program must be known at compile time. This is one of
-the static guarantees every Rune script are has to fulfill. And is one important
-point where it differs from Lua or Python.</p>
-<h1 id="modules"><a class="header" href="#modules">Modules</a></h1>
-<p>Rune has support for modules purely defined in Rune itself. This is done using
-the <code>mod</code> keyword. And the module can either be loaded from a different file
-matching the name of the module or defined directly inside of the source file.</p>
+the compile-time guarantees every Rune script must satisfy, and a key difference
+from dynamic languages like Lua or Python where missing names only fail at
+runtime.</p>
+<h2 id="modules"><a class="header" href="#modules">Modules</a></h2>
+<p>You can organize Rune code into modules using the <code>mod</code> keyword. A module can be
+defined inline inside the current file, or loaded from a separate file matching
+the module’s name.</p>
 <p>The following is an example of an <em>inline</em> module:</p>
 <pre><code class="language-rune">mod foo {
     pub fn number() {
@@ -499,15 +493,14 @@ pub fn number() {
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/items_imports/modules.rn
 3
 </code></pre>
-<h1 id="disambiguating-imports"><a class="header" href="#disambiguating-imports">Disambiguating imports</a></h1>
-<p>Normally an item would simply be used through its local name, such as
-<code>foo::number</code> above. But what happens if we need to reference a module which is
-not a direct descendent of the current one or there is some ambiguation?</p>
-<p>To this end Rune supports the following Rust keywords:</p>
+<h2 id="disambiguating-imports"><a class="header" href="#disambiguating-imports">Disambiguating imports</a></h2>
+<p>Normally you refer to an item through its local name, such as <code>foo::number</code>
+above. When you need to refer to a module outside the current one, or when two
+names could be ambiguous, Rune supports the same path keywords as Rust:</p>
 <ul>
-<li><code>self</code> - which will resolve items from the root of the <em>current</em> module.</li>
-<li><code>crate</code> - which will look up items from the entrypoint of the current project.</li>
-<li><code>super</code> - which will look up items from the <em>parent</em> of the current module.</li>
+<li><code>self</code> — resolves items starting from the <em>current</em> module.</li>
+<li><code>crate</code> — resolves items starting from the root of the current project.</li>
+<li><code>super</code> — resolves items starting from the <em>parent</em> of the current module.</li>
 </ul>
 <pre><code class="language-rune">mod first {
     pub fn number() {
@@ -530,9 +523,9 @@ dbg!(self::second::number());
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/items_imports/item_keywords.rn
 7
 </code></pre>
-<h1 id="visibility"><a class="header" href="#visibility">Visibility</a></h1>
-<p>Every item used has to be <em>visible</em> to that item. This is governed by Runes
-visibility rules, which are the following:</p>
+<h2 id="visibility"><a class="header" href="#visibility">Visibility</a></h2>
+<p>Every item you refer to must be <em>visible</em> from where you use it. Rune’s
+visibility rules work as follows:</p>
 <ul>
 <li>An item can have inherited (empty) or a specified visibility like <code>pub</code> or
 <code>pub(crate)</code>.</li>
@@ -555,18 +548,12 @@ supported yet</em>.</li>
 </blockquote>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="functions"><a class="header" href="#functions">Functions</a></h1>
-<p>One of the most common things in all of programming are functions. These are
-stored procedures which take a arguments, do some work, and then return.
-Functions are used because they encapsulate what they do so that the programmer
-only needs to concern itself with the protocol of the function.</p>
-<p>What does it do? What kind of arguments does it take? The alternative would be
-to copy the code around and that wouldn’t be very modular. Functions instead
-provide a modular piece of code that can be called and re-used. Over and over
-again.</p>
-<h2 id="fn-keyword"><a class="header" href="#fn-keyword"><code>fn</code> keyword</a></h2>
-<p>In Rune, functions are declared with the <code>fn</code> keyword. You’ve already seen one
-which is used in every example, <code>main</code>. This is not a special function, but is
-simply what the Rune cli looks for when deciding what to execute.</p>
+<p>Functions group reusable code under a name. A function takes zero or more
+arguments, runs its body, and returns a value, so callers only need to know its
+name, inputs, and return value.</p>
+<h2 id="the-fn-keyword"><a class="header" href="#the-fn-keyword">The <code>fn</code> keyword</a></h2>
+<p>Functions are declared with the <code>fn</code> keyword. When running a non-script program
+with the Rune CLI, execution starts at <code>pub fn main()</code>:</p>
 <pre><code class="language-rune">pub fn main() {
     println!("Hello World");
 }
@@ -574,9 +561,8 @@ simply what the Rune cli looks for when deciding what to execute.</p>
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/functions/main_function.rn
 Hello World
 </code></pre>
-<p>In Rune, you don’t have to specify the return type of a function. Given that
-Rune is a dynamic programming language, this allows a function to return
-anything, even completely distinct types.</p>
+<p>Because Rune is dynamically typed, you do not annotate parameter or return
+types. A single function can even return different types on different branches:</p>
 <pre><code class="language-rune">fn foo(condition) {
     if condition {
         "Hello"
@@ -594,11 +580,10 @@ pub fn main() {
 Hello
 1
 </code></pre>
-<p>Depending on who you talk to, this is either the best thing since sliced bread
-or quite scary. It allows for a larger ability to express a program, but at the
-same time it can be harder to reason on what your program will do.</p>
-<h2 id="calling-functions-in-rust"><a class="header" href="#calling-functions-in-rust">Calling functions in Rust</a></h2>
-<p>Rune functions can be easily set up and called from Rust.</p>
+<p>Dynamic return types make short scripts concise, though returning unrelated
+types from the same function can make larger programs harder to reason about.</p>
+<h2 id="calling-functions-from-rust"><a class="header" href="#calling-functions-from-rust">Calling functions from Rust</a></h2>
+<p>Rune functions can be compiled and called directly from Rust:</p>
 <pre><code class="language-rust noplaypen">use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
 use rune::{Diagnostics, Vm};
@@ -642,15 +627,14 @@ output: 43
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="control-flow"><a class="header" href="#control-flow">Control Flow</a></h1>
-<p>Rune supports a number of control flow expressions. We will be dedicating this
-section to describe the most common ones.</p>
+<p>Control flow expressions decide which branches of code run and when a function
+exits. This section covers <code>return</code> and <code>if</code>.</p>
 <h2 id="return-expression"><a class="header" href="#return-expression"><code>return</code> expression</a></h2>
-<p>In the previous section we talked about functions. And one of the primary things
-a function does is return things. The <code>return</code> expression allows for returning
-from the current function. If used without an argument, the function will return
-a unit <code>()</code>.</p>
-<p>The last statement in a function is known as an <em>implicit return</em>, and will be
-what the function returns by default unless a <code>return</code> is specified.</p>
+<p>The <code>return</code> expression exits the current function early and yields a value. If
+used without a value, the function returns the <em>unit</em> value <code>()</code> (an empty value
+indicating nothing meaningful is returned).</p>
+<p>If the last expression in a function has no trailing semicolon, it is an
+<em>implicit return</em> and becomes the function’s return value automatically:</p>
 <pre><code class="language-rune">fn foo(n) {
     if n &lt; 1 {
         return "less than one";
@@ -667,8 +651,8 @@ less than one
 something else
 </code></pre>
 <h2 id="if-expressions"><a class="header" href="#if-expressions"><code>if</code> expressions</a></h2>
-<p>If expressions allow you to provide a condition with one or more code branches.
-If the condition is <code>true</code>, the provided block of code will run.</p>
+<p>An <code>if</code> expression checks a boolean condition and runs its block when that
+condition is <code>true</code>:</p>
 <pre><code class="language-rune">let number = 3;
 
 if number &lt; 5 {
@@ -706,9 +690,9 @@ if number &lt; 5 {
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/control_flow/conditional_else_ifs.rn
 the number is smaller than 5
 </code></pre>
-<p>Do note however that if you have <em>many</em> conditions, it might be cleaner to use
-a <code>match</code>.</p>
-<p>This will be covered in a later section, but here is a sneak peek:</p>
+<p>When you have several conditions to check against the same value, a <code>match</code>
+expression is often clearer than a long chain of <code>else if</code> branches. Pattern
+matching is covered in detail later in this chapter, but here is a preview:</p>
 <pre><code class="language-rune">let number = 3;
 
 match number {
@@ -741,18 +725,18 @@ variables in Rune are mutable and can be changed at any time.</p>
 The value of x is: 5
 The value of x is: 6
 </code></pre>
-<p>Rune is a memory safe language. Regardless of what you write in a Rune script,
-we maintain the same memory safety guarantees as safe Rust. This is accomplished
-through reference counting.</p>
-<p><a href="5_1_primitives.html">Unless a value is <code>Copy</code></a>, they are reference counted and
-can be used at multiple locations. This means that they have <em>shared ownership</em>.
-Every variable that points to that value therefore points to <em>the same instance</em>
-of that value. You can think of every nontrivial value being automatically
-wrapped in an <code>Rc&lt;RefCell&lt;T&gt;&gt;</code> if that helps you out.</p>
+<p>Rune is a memory-safe language. Regardless of what a script does, Rune upholds
+the same memory safety guarantees as safe Rust. It achieves this through
+<em>reference counting</em>: tracking how many variables point to a value and freeing
+it when the last reference is gone.</p>
+<p><a href="#primitives-and-references">Unless a value is <code>Copy</code></a> (such as a number or boolean), it is
+reference counted and has <em>shared ownership</em>. Assigning it to another variable
+points both variables at <em>the same instance</em>, so modifying one is visible
+through the other. If you know Rust, you can think of every non-primitive value
+as behaving like <code>Rc&lt;RefCell&lt;T&gt;&gt;</code>.</p>
 <blockquote>
-<p>This is not exactly what’s going on. If you’re interested to learn more, Rune
-uses a container called <a href="https://docs.rs/rune/0/rune/struct.Shared.html"><code>Shared&lt;T&gt;</code></a> which is <em>like</em> an <code>Rc&lt;RefCell&lt;T&gt;&gt;</code>, but
-has a few more tricks.</p>
+<p>Under the hood, Rune uses its own <a href="https://docs.rs/rune/latest/rune/runtime/struct.Shared.html"><code>Shared&lt;T&gt;</code></a> container, which is similar to
+<code>Rc&lt;RefCell&lt;T&gt;&gt;</code> with extra support for moving values out at runtime.</p>
 </blockquote>
 <p>We can see how this works by sharing and mutating one object across two
 variables:</p>
@@ -1149,7 +1133,7 @@ calls: 2
 declares an item of the same name is a compile error rather than a silent
 override of either one.</p>
 <h2 id="statics-and-threads"><a class="header" href="#statics-and-threads">Statics and threads</a></h2>
-<p>Static storage holds <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>’s, so like the <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html"><code>Vm</code></a> itself it cannot be shared
+<p>Static storage holds <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>s, so like the <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html"><code>Vm</code></a> itself it cannot be shared
 across threads. Each thread builds its own <a href="https://docs.rs/rune/latest/rune/runtime/struct.Globals.html"><code>Globals</code></a> out of the shared
 <a href="https://docs.rs/rune/latest/rune/struct.Unit.html"><code>Unit</code></a>; see <a href="#multithreading">Multithreading</a> for the general picture.</p>
 <p>That does not stop statics from being shared state across threads, it just moves
@@ -1165,15 +1149,14 @@ statics wired up. See <a href="#statics-across-threads">Statics across threads</
 <code>SyncFunction</code> reports that no storage has been configured.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="loops"><a class="header" href="#loops">Loops</a></h1>
-<p>Loops are a fundamental building block common to many programming languages.
-This is no exception in Rune.
-Loops allow you to execute a block of code until a specific condition is
-reached, which can be a powerful tool for accomplishing programming tasks.</p>
-<h2 id="break-keyword"><a class="header" href="#break-keyword"><code>break</code> Keyword</a></h2>
-<p>Every loop documented in this section can be <em>terminated early</em> using the
-<code>break</code> keyword.</p>
-<p>When Rune encounters a break, it will immediately jump out of the loop it is
-currently in and continue running right after it.</p>
+<p>Loops repeat a block of code until a condition changes or the loop exits early.
+Rune supports <code>while</code> loops, unconditional <code>loop</code> expressions, and <code>for</code> loops
+(which iterate over collections and are shown in the <a href="#vectors">Vectors</a>
+chapter).</p>
+<h2 id="while-loops-and-break"><a class="header" href="#while-loops-and-break"><code>while</code> loops and <code>break</code></a></h2>
+<p>A <code>while</code> loop runs its body as long as its condition evaluates to <code>true</code>. Any
+loop in Rune can exit early with the <code>break</code> keyword, which jumps straight to
+the code after the loop:</p>
 <pre><code class="language-rune">let value = 0;
 
 while value &lt; 100 {
@@ -1190,10 +1173,9 @@ println!("The value is {value}");
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/loops/while_loop.rn
 The value is 50
 </code></pre>
-<h2 id="loop-expressions"><a class="header" href="#loop-expressions"><code>loop</code> Expressions</a></h2>
-<p>The <code>loop</code> keyword builds the most fundamental form of loop in Rune.
-One that repeats unconditionally forever, until it is exited using another
-control flow operator like a <code>break</code> or a <code>return</code>.</p>
+<h2 id="loop-expressions"><a class="header" href="#loop-expressions"><code>loop</code> expressions</a></h2>
+<p>The <code>loop</code> keyword repeats unconditionally until exited with <code>break</code> or
+<code>return</code>:</p>
 <pre><code class="language-rune">use time::Duration;
 
 loop {
@@ -1208,12 +1190,12 @@ Hello forever!
 ...
 </code></pre>
 <blockquote>
-<p>Hint: If you want this one to end, you’re gonna have to kill it with <code>CTRL+C</code>.</p>
+<p>Hint: Press <code>Ctrl+C</code> to stop this program.</p>
 </blockquote>
-<p>We’re also using an asynchronous function called <code>sleep</code> above to avoid spamming
-our terminals too much. Well talk more about these in a later section.</p>
-<p>When broken out of, loops produce the value provided as an argument to the
-<code>break</code> keyword. By default, this is simply a unit <code>()</code>.</p>
+<p>The example above uses <code>time::sleep</code>, an asynchronous function, so it does not
+flood the terminal. Asynchronous code is covered in a later chapter.</p>
+<p>A <code>loop</code> is also an expression: pass a value to <code>break</code> to return it from the
+loop. Without a value, <code>break</code> produces the unit value <code>()</code>:</p>
 <pre><code class="language-rune">let counter = 0;
 
 let total = loop {
@@ -1231,11 +1213,10 @@ The final count is: 11
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="pattern-matching"><a class="header" href="#pattern-matching">Pattern matching</a></h1>
-<p>In this section we will be discussing <em>Pattern Matching</em>.</p>
-<p>Pattern matching is a flexible mechanism that allows for validating the
-structure and type of the argument, while also destructuring it to give easy
-access to what you need.</p>
-<p>Below are some examples of its common uses to match on branch conditions:</p>
+<p>Pattern matching checks a value’s type and structure in one step, and can
+<em>destructure</em> it — pulling inner fields or elements straight into local
+variables.</p>
+<p>Here is a <code>match</code> expression handling several different types and shapes:</p>
 <pre><code class="language-rune">fn match_input(n) {
     match n {
         1 =&gt; println!("The number one."),
@@ -1261,40 +1242,37 @@ Something else. Can I go eat now?
 </code></pre>
 <p>We will be covering each of these variants in detail in the coming sections.</p>
 <h2 id="patterns"><a class="header" href="#patterns">Patterns</a></h2>
-<p>Things that can be matched over are called <em>patterns</em>, and there’s a fairly
-large number of them. In this section we’ll try to document the most common
-ones.</p>
-<p>Patterns that can be matched over are the following:</p>
+<p>The shapes you match against are called <em>patterns</em>. Here are the most common
+kinds:</p>
 <ul>
-<li>A unit, simply <code>()</code>.</li>
-<li>A boolean value, like <code>true</code> or <code>false</code>.</li>
-<li>A byte, like <code>b'a'</code> or <code>b'\x10'</code>.</li>
-<li>A character, like <code>'a'</code> or <code>'あ'</code>.</li>
-<li>An integer, like <code>42</code>.</li>
-<li>A string, like <code>"Steven Universe"</code>.</li>
-<li>A vector, like the numbers <code>[1, _, ..]</code>, or simply the empty vector <code>[]</code>. The
-values in the vectors are patterns themselves.</li>
-<li>A tuple, like <code>("Steven Universe", _, 42)</code>. The values in the tuple are
-patterns themselves.</li>
-<li>An object, like the numbers <code>{"name": "Steven Universe", "age": _}</code>, or the
-empty <code>{}</code>. The values in the object are patterns themselves.</li>
+<li>A unit: <code>()</code>.</li>
+<li>A boolean: <code>true</code> or <code>false</code>.</li>
+<li>A byte: <code>b'a'</code> or <code>b'\x10'</code>.</li>
+<li>A character: <code>'a'</code> or <code>'あ'</code>.</li>
+<li>An integer: <code>42</code>.</li>
+<li>A string: <code>"Steven Universe"</code>.</li>
+<li>A vector: <code>[1, _, ..]</code>, or the empty vector <code>[]</code>. Each element is itself a
+pattern.</li>
+<li>A tuple: <code>("Steven Universe", _, 42)</code>. Each element is itself a pattern.</li>
+<li>An object: <code>#{"name": "Steven Universe", "age": _}</code>, or the empty object
+<code>#{}</code>. Each field value is itself a pattern.</li>
 </ul>
-<p>Structs can be matched over by prefixing the match with their name:</p>
+<p>Structs can be matched by prefixing the pattern with the struct’s name:</p>
 <ul>
 <li>A unit struct: <code>Foo</code>.</li>
 <li>A tuple struct: <code>Foo(1, _)</code>.</li>
-<li>An object struct: <code>Foo { bar: 1, .. }</code>.</li>
+<li>A named-field struct: <code>Foo { bar: 1, .. }</code>.</li>
 </ul>
-<p>Similarly, variants in an enum can be matched over as well in the same way:</p>
+<p>Enum variants work the same way:</p>
 <ul>
 <li>A unit variant: <code>Foo::Variant</code>.</li>
 <li>A tuple variant: <code>Foo::Variant(1, _)</code>.</li>
-<li>An object variant: <code>Foo::Variant { bar: 1, .. }</code>.</li>
+<li>A named-field variant: <code>Foo::Variant { bar: 1, .. }</code>.</li>
 </ul>
-<p>Patterns can be almost <em>any</em> combination of the above. Even <code>{"items": ["Sword", "Bow", "Axe"]}</code> is a pattern that can be matched over.</p>
-<p>Anything that qualifies as a collection can have <code>..</code> as a suffix to match the
-case that there are extra fields or values which are not covered in the pattern.
-This is called a <em>rest pattern</em>.</p>
+<p>Patterns compose freely — for example, <code>#{"items": ["Sword", "Bow", "Axe"]}</code>
+matches an object whose <code>"items"</code> field is that three-element vector.</p>
+<p>Collection and struct patterns can end with <code>..</code> (a <em>rest pattern</em>) to match
+even when additional elements or fields are present:</p>
 <pre><code class="language-rune">let value = #{ a: 0, b: 1 };
 
 let matched = match value {
@@ -1341,9 +1319,9 @@ Second item in vector is 2.
 </code></pre>
 <p>Here are some more examples:</p>
 <ul>
-<li><code>[_, a, b]</code> which will ignore the first value in the vector, but then bind the
-second and third as <code>a</code> and <code>b</code>.</li>
-<li><code>{"name": name}</code> will bind the value <code>name</code> out of the specified object.</li>
+<li><code>[_, a, b]</code> ignores the first element of the vector and binds the second and
+third to <code>a</code> and <code>b</code>.</li>
+<li><code>#{"name": name}</code> binds the <code>"name"</code> field of an object to <code>name</code>.</li>
 </ul>
 <pre><code class="language-rune">fn describe_car(car) {
     match car {
@@ -1386,12 +1364,10 @@ classify(9);
 arm body to read a binding back from.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="template-literals"><a class="header" href="#template-literals">Template literals</a></h1>
-<p>If you’ve been paying attention on previous sections you might have seen odd
-looking strings like <code>`Hello ${name}`</code>. These are called <em>template
-literals</em>, and allow you to conveniently build strings using variables from the
-environment.</p>
+<p>Template literals are strings wrapped in backticks, such as <code>`Hello ${name}`</code>,
+that interpolate variables and expressions directly into text.</p>
 <blockquote>
-<p>Template literals are <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals">a concept borrowed from EcmaScript</a>.</p>
+<p>Template literals are <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals">borrowed from ECMAScript</a>.</p>
 </blockquote>
 <pre><code class="language-rune">let age = 30;
 dbg!(`I am ${age} years old!`);
@@ -1399,12 +1375,12 @@ dbg!(`I am ${age} years old!`);
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/template_literals/basic_template.rn
 "I am 30 years old!"
 </code></pre>
-<p>Template strings are accelerated by the Vm, each argument uses a <em>display
-protocol</em> and it can be very efficient to build complex strings out of it.</p>
+<p>The VM builds template strings directly using each interpolated value’s <em>display
+protocol</em> (a hook that tells the VM how to format a type as text).</p>
 <h2 id="the-display_fmt-protocol"><a class="header" href="#the-display_fmt-protocol">The <code>DISPLAY_FMT</code> protocol</a></h2>
-<p>The <code>DISPLAY_FMT</code> protocol is a function that can be implemented by any
-<em>external</em> type which allows it to be used in a template string.</p>
-<p>It expects a function with the signature <code>fn(&amp;self, buf: &amp;mut String) -&gt; fmt::Result</code>.</p>
+<p>External Rust types can opt into template string formatting by implementing the
+<code>DISPLAY_FMT</code> protocol — a method with the signature
+<code>fn(&amp;self, f: &amp;mut Formatter) -&gt; fmt::Result</code>:</p>
 <pre><code class="language-rust noplaypen">use rune::{ContextError, Module};
 use rune::runtime::{Protocol, Formatter};
 use std::fmt::Write as _;
@@ -1427,8 +1403,8 @@ pub fn module() -&gt; Result&lt;Module, ContextError&gt; {
     module.function_meta(StatusCode::display_fmt)?;
     Ok(module)
 }</code></pre>
-<p>This is what allows status codes to be formatted into template strings, any
-types which do not implement this protocol will fail to run.</p>
+<p>Types that do not implement <code>DISPLAY_FMT</code> produce a runtime error when used in a
+template literal:</p>
 <pre><code class="language-rune">let vec = [1, 2, 3];
 dbg!(`${vec}`);
 </code></pre>
@@ -1444,12 +1420,12 @@ Backtrace:
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="instance-functions"><a class="header" href="#instance-functions">Instance functions</a></h1>
-<p>Instance functions are functions that are associated to a specific type of
-variable. When called they take the form <code>value.foo()</code>, where the <em>instance</em>
-is the first part <code>value</code>. And the <em>instance function</em> is <code>foo()</code>.</p>
-<p>These are a bit special in Rune. Since Rune is a dynamic programming language we
-can’t tell at compile time which instance any specific <code>value</code> can be. So
-instance functions must be looked up at runtime.</p>
+<p>Instance functions are methods associated with a specific type. You call them
+with dot syntax, <code>value.foo()</code>, where <code>value</code> is the <em>instance</em> and <code>foo</code> is the
+<em>instance function</em>.</p>
+<p>Because Rune is dynamically typed, the compiler does not know the concrete type
+of <code>value</code> ahead of time. Instead, instance functions are looked up by type at
+runtime:</p>
 <pre><code class="language-rune">struct Foo;
 
 impl Foo {
@@ -1476,21 +1452,21 @@ scripts/book/instance_functions/missing_instance_fn.rn:10:1:
 foo.bar();
 </code></pre>
 <blockquote>
-<p>Note: The error is currently a bit nondescript. But in the future we will be
-able to provide better diagnostics by adding debug information.</p>
+<p>Note: When debug information is available, the error includes the function’s
+name alongside its hash.</p>
 </blockquote>
-<p>What you’re seeing above are type and function hashes. These uniquely identify
-the item in the virtual machine and is the result of a deterministic computation
-based on its item. So the hash for the item <code>Foo::new</code> will always be the same.</p>
-<p>In Rust, we can calculate this hash using the <code>Hash::type_hash</code> method:</p>
-<pre><code class="language-rune">use rune::{Hash, ItemBuf};
+<p>The hexadecimal value in the error is a <em>function hash</em>. Hashes uniquely
+identify types and functions inside the virtual machine and are computed
+deterministically from an item’s path, so the hash for <code>Foo::new</code> is always the
+same.</p>
+<p>In Rust, you can compute a type hash with <code>Hash::type_hash</code>:</p>
+<pre><code class="language-rust noplaypen">use rune::{Hash, ItemBuf};
 
 fn main() -&gt; rune::support::Result&lt;()&gt; {
     println!("{}", Hash::type_hash(&amp;ItemBuf::with_item(["Foo", "new"])?));
     println!("{}", Hash::type_hash(["Foo", "new"]));
     Ok(())
-}
-</code></pre>
+}</code></pre>
 <pre><code class="language-text">$&gt; cargo run --example function_hash
 0xb5dc92ab43cb37d9
 0xb5dc92ab43cb37d9
@@ -1499,9 +1475,9 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
 be stabilized and documented in a future release.</p>
 <h2 id="defining-instance-functions-in-rust"><a class="header" href="#defining-instance-functions-in-rust">Defining instance functions in Rust</a></h2>
 <p>Native instance functions are added to a runtime environment using the
-<a href="https://docs.rs/rune/0/rune/struct.Module.html#method.associated_function"><code>Module::associated_function</code></a> function. The type is identified as the first
+<a href="https://docs.rs/rune/latest/rune/struct.Module.html#method.associated_function"><code>Module::associated_function</code></a> function. The type is identified as the first
 argument of the instance function, and must be a type registered in the module
-using <a href="https://docs.rs/rune/0/rune/struct.Module.html#method.ty"><code>Module::ty</code></a>.</p>
+using <a href="https://docs.rs/rune/latest/rune/struct.Module.html#method.ty"><code>Module::ty</code></a>.</p>
 <pre><code class="language-rust noplaypen">use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
 use rune::{ContextError, Diagnostics, Module, Vm};
@@ -1560,11 +1536,12 @@ output: 11
 for the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune-modules"><code>rune-modules</code></a> crate.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="field-functions"><a class="header" href="#field-functions">Field functions</a></h1>
-<p>Field functions are special operations which operate on fields. These are
-distinct from associated functions, because they are invoked by using the
-operation associated with the kind of the field function.</p>
-<p>The most common forms of fields functions are <em>getters</em> and <em>setters</em>, which are
-defined through the <a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.GET"><code>Protocol::GET</code></a> and <a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.SET"><code>Protocol::SET</code></a> protocols.</p>
+<p>Field functions let a Rust type control how Rune scripts read, write, and update
+its fields (for example <code>external.number += 1</code>). Unlike ordinary methods, they
+are triggered by field access and assignment operators rather than explicit
+method calls.</p>
+<p>The most common field functions are <em>getters</em> and <em>setters</em>, backed by the
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.GET"><code>Protocol::GET</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.SET"><code>Protocol::SET</code></a> protocols.</p>
 <p>The <code>Any</code> derive can also generate default implementations of these through
 various <code>#[rune(...)]</code> attributes:</p>
 <pre><code class="language-rust noplaypen">#[derive(Any)]
@@ -1589,24 +1566,24 @@ are:</p>
 <tr><th>Protocol</th><th>Attribute</th><th></th></tr>
 </thead>
 <tbody>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.GET"><code>Protocol::GET</code></a></td><td><code>#[rune(get)]</code></td><td>For getters, like <code>external.field</code>.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.SET"><code>Protocol::SET</code></a></td><td><code>#[rune(set)]</code></td><td>For setters, like <code>external.field = 42</code>.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.ADD_ASSIGN"><code>Protocol::ADD_ASSIGN</code></a></td><td><code>#[rune(add_assign)]</code></td><td>The <code>+=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.SUB_ASSIGN"><code>Protocol::SUB_ASSIGN</code></a></td><td><code>#[rune(sub_assign)]</code></td><td>The <code>-=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.MUL_ASSIGN"><code>Protocol::MUL_ASSIGN</code></a></td><td><code>#[rune(mul_assign)]</code></td><td>The <code>*=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.DIV_ASSIGN"><code>Protocol::DIV_ASSIGN</code></a></td><td><code>#[rune(div_assign)]</code></td><td>The <code>/=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.BIT_AND_ASSIGN"><code>Protocol::BIT_AND_ASSIGN</code></a></td><td><code>#[rune(bit_and_assign)]</code></td><td>The <code>&amp;=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.BIT_OR_ASSIGN"><code>Protocol::BIT_OR_ASSIGN</code></a></td><td><code>#[rune(bit_or_assign)]</code></td><td>The bitwise or operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.BIT_XOR_ASSIGN"><code>Protocol::BIT_XOR_ASSIGN</code></a></td><td><code>#[rune(bit_xor_assign)]</code></td><td>The <code>^=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.SHL_ASSIGN"><code>Protocol::SHL_ASSIGN</code></a></td><td><code>#[rune(shl_assign)]</code></td><td>The <code>&lt;&lt;=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.SHR_ASSIGN"><code>Protocol::SHR_ASSIGN</code></a></td><td><code>#[rune(shr_assign)]</code></td><td>The <code>&gt;&gt;=</code> operation.</td></tr>
-<tr><td><a href="https://docs.rs/rune/0/rune/runtime/struct.Protocol.html#associatedconstant.REM_ASSIGN"><code>Protocol::REM_ASSIGN</code></a></td><td><code>#[rune(rem_assign)]</code></td><td>The <code>%=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.GET"><code>Protocol::GET</code></a></td><td><code>#[rune(get)]</code></td><td>For getters, like <code>external.field</code>.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.SET"><code>Protocol::SET</code></a></td><td><code>#[rune(set)]</code></td><td>For setters, like <code>external.field = 42</code>.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.ADD_ASSIGN"><code>Protocol::ADD_ASSIGN</code></a></td><td><code>#[rune(add_assign)]</code></td><td>The <code>+=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.SUB_ASSIGN"><code>Protocol::SUB_ASSIGN</code></a></td><td><code>#[rune(sub_assign)]</code></td><td>The <code>-=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.MUL_ASSIGN"><code>Protocol::MUL_ASSIGN</code></a></td><td><code>#[rune(mul_assign)]</code></td><td>The <code>*=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.DIV_ASSIGN"><code>Protocol::DIV_ASSIGN</code></a></td><td><code>#[rune(div_assign)]</code></td><td>The <code>/=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.BIT_AND_ASSIGN"><code>Protocol::BIT_AND_ASSIGN</code></a></td><td><code>#[rune(bit_and_assign)]</code></td><td>The <code>&amp;=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.BIT_OR_ASSIGN"><code>Protocol::BIT_OR_ASSIGN</code></a></td><td><code>#[rune(bit_or_assign)]</code></td><td>The <code>|=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.BIT_XOR_ASSIGN"><code>Protocol::BIT_XOR_ASSIGN</code></a></td><td><code>#[rune(bit_xor_assign)]</code></td><td>The <code>^=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.SHL_ASSIGN"><code>Protocol::SHL_ASSIGN</code></a></td><td><code>#[rune(shl_assign)]</code></td><td>The <code>&lt;&lt;=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.SHR_ASSIGN"><code>Protocol::SHR_ASSIGN</code></a></td><td><code>#[rune(shr_assign)]</code></td><td>The <code>&gt;&gt;=</code> operation.</td></tr>
+<tr><td><a href="https://docs.rs/rune/latest/rune/runtime/struct.Protocol.html#associatedconstant.REM_ASSIGN"><code>Protocol::REM_ASSIGN</code></a></td><td><code>#[rune(rem_assign)]</code></td><td>The <code>%=</code> operation.</td></tr>
 </tbody>
 </table>
 </div>
-<p>The manual way to register these functions is to use the new <code>Module::field_function</code>
-function. This clearly showcases that there’s no relationship between the field
-used and the function registered:</p>
+<p>You can also register field functions manually with <code>Module::field_function</code>.
+Notice that the exposed field name does not have to correspond to a real struct
+field in Rust:</p>
 <pre><code class="language-rust noplaypen">use rune::{Any, Module};
 use rune::runtime::Protocol;
 
@@ -1629,17 +1606,16 @@ module.field_function(&amp;Protocol::GET, "field", External::field_get)?;</code>
 </code></pre>
 <h2 id="customizing-how-fields-are-cloned-with-runeget"><a class="header" href="#customizing-how-fields-are-cloned-with-runeget">Customizing how fields are cloned with <code>#[rune(get)]</code></a></h2>
 <p>In order to return a value through <code>#[rune(get)]</code>, the value has to be cloned.</p>
-<p>By default, this is done through the <a href="https://docs.rs/rune/0/rune/alloc/clone/trait.TryClone.html"><code>TryClone</code> trait</a>, but its behavior can be
+<p>By default, this is done through the <a href="https://docs.rs/rune/latest/rune/alloc/clone/trait.TryClone.html"><code>TryClone</code> trait</a>, but its behavior can be
 customized through the following attributes:</p>
 <h4 id="runecopy"><a class="header" href="#runecopy"><code>#[rune(copy)]</code></a></h4>
 <p>This indicates that the field is <code>Copy</code>.</p>
 <h4 id="runeclone"><a class="header" href="#runeclone"><code>#[rune(clone)]</code></a></h4>
-<p>This indicates that the field should use <code>std::clone::Clone</code> to clone the value.
-Note that this effecitvely means that the memory the value uses during cloning
-is <em>not</em> tracked and should be avoided in favor of using <a href="https://docs.rs/rune/0/rune/alloc/"><code>rune::alloc</code></a> and the
-<a href="https://docs.rs/rune/0/rune/alloc/clone/trait.TryClone.html"><code>TryClone</code> trait</a> without good reason.</p>
+<p>Uses <code>std::clone::Clone</code> to clone the value. Note that allocations made through
+standard <code>Clone</code> are <em>not</em> tracked by Rune’s memory limit, so prefer
+<a href="https://docs.rs/rune/latest/rune/alloc/"><code>rune::alloc</code></a> and <a href="https://docs.rs/rune/latest/rune/alloc/clone/trait.TryClone.html"><code>TryClone</code> trait</a> unless you have a specific reason not to.</p>
 <h4 id="runeclone_with--path"><a class="header" href="#runeclone_with--path"><code>#[rune(clone_with = &lt;path&gt;)]</code></a></h4>
-<p>This specified a custom method that should be used to clone the value.</p>
+<p>Specifies a custom method to clone the value.</p>
 <pre><code class="language-rust noplaypen">use rune::Any;
 use rune::sync::Arc;
 
@@ -1654,7 +1630,7 @@ struct Thing {
     name: Arc&lt;String&gt;,
 }</code></pre>
 <h4 id="runetry_clone_with--path"><a class="header" href="#runetry_clone_with--path"><code>#[rune(try_clone_with = &lt;path&gt;)]</code></a></h4>
-<p>This specified a custom method that should be used to clone the value.</p>
+<p>Specifies a fallible custom method to clone the value.</p>
 <pre><code class="language-rust noplaypen">use rune::Any;
 use rune::prelude::*;
 
@@ -1739,21 +1715,15 @@ Error: numerical overflow (at inst 2)
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="traits"><a class="header" href="#traits">Traits</a></h1>
-<p>Traits in rune defines a collection associated items. Once a trait is
-implemented by a type we can be sure that all the associated names it defines
-are present on the type.</p>
-<p>Traits allow us to reason about types more abstractly, such as this is an
-iterator.</p>
-<h4 id="limits"><a class="header" href="#limits">Limits</a></h4>
-<p>As usual, Rune doesn’t permit more than one definition of an associated name.
-Attempting to define more than one with the same name results in a build-time
-error. This is in contrast to Rust which allows multiple traits with overlapping
-methods to be defined. So why doesn’t Rune allow for this?</p>
-<p>Since Rune is a dynamic language, consider what would happen in a situation like
-this:</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>struct Foo {
+<p>Traits in Rune define a collection of associated items. Once a type implements a
+trait, every associated method that trait defines is available on the type.</p>
+<p>Traits let you attach shared behavior — such as iterator combinators — to a
+type in one step.</p>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<p>Rune does not allow a type to define two associated items with the same name.
+Attempting to do so is a build-time error. Unlike Rust, Rune cannot allow two
+traits to define overlapping method names on the same type:</p>
+<pre><code class="language-rune">struct Foo {
     /* .. */
 }
 
@@ -1777,23 +1747,18 @@ let foo = Foo {
 while let Some(value) = foo.next() {
 
 }
-<span class="boring">}</span></code></pre>
-<p>Since there are no type parameters we can’t solve the ambiguity by either only
-having one trait defining the method in scope or by using an unambigious
-function qualified function call.</p>
-<h4 id="implementation"><a class="header" href="#implementation">Implementation</a></h4>
-<p>In the background the user-facing implementation of traits is done by
-implementing protocols just before. Protocols are still used by the virtual
-machine to call functions.</p>
-<p>The separation that protocols provide is important because we don’t want a user
-to <em>accidentally</em> implement an associated method which would then be picked up
-by a trait. Protocols are uniquely defined in their own namespace and cannot be
-invoked in user code.</p>
-<p>As an example, to implement the <code>Iterator</code> trait you have to implement the
-<code>NEXT</code> protocol. So if the <code>NEXT</code> protocol is present and we request that the
-<code>::std::iter::Iterator</code> trait should be implemented, the <code>NEXT</code> protocol
-implementation is used to construct all the relevant associated methods. This is
-done by calling <code>Module::implement_trait</code>.</p>
+</code></pre>
+<p>Because Rune has no static type parameters, it cannot disambiguate between two
+overlapping methods by checking which trait is in scope or through a
+trait-qualified call.</p>
+<h2 id="implementation"><a class="header" href="#implementation">Implementation</a></h2>
+<p>Under the hood, traits build on <em>protocols</em> — internal hooks the virtual machine
+uses to call operations on a value. Protocols live in their own namespace and
+cannot be invoked directly from script code, so a user cannot accidentally
+trigger trait behavior just by choosing a matching method name.</p>
+<p>For example, to implement <code>::std::iter::Iterator</code>, a type implements the <code>NEXT</code>
+protocol and registers the trait with <code>Module::implement_trait</code>. The trait
+handler then generates the standard iterator methods on top of <code>NEXT</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>let mut m = Module::with_item(["module"]);
@@ -1810,7 +1775,7 @@ struct Iter {
 
 impl Iter {
     #[rune::function(keep, protocol = NEXT)]
-    fn size_hint(&amp;self) -&gt; Option&lt;bool&gt; {
+    fn next(&amp;self) -&gt; Option&lt;bool&gt; {
         Some(true)
     }
 
@@ -1823,22 +1788,18 @@ impl Iter {
 <p>Note that this allows the <code>Iter</code> type above to specialize its <code>SIZE_HINT</code>
 implementation. If the <code>SIZE_HINT</code> protocol was not defined, a default
 implementation would be provided by the trait.</p>
-<p>As a result of implementing the <code>::std::iter::Iterator</code> trait, the <code>Iter</code> type
-now <em>automatically</em> gets all the iterator-associated function added to it. So
-not only can you call <code>Iter::next</code> to advance the iterator, but also make use of
-combinators such as <code>filter</code>:</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>let it = /* construct Iter */;
+<p>Because <code>Iter</code> implements <code>::std::iter::Iterator</code>, it automatically receives the
+iterator-associated functions such as <code>next</code> and combinators like <code>filter</code>:</p>
+<pre><code class="language-rune">let it = /* construct Iter */;
 
 for value in it.filter(|v| v != true) {
     dbg!(value);
 }
-<span class="boring">}</span></code></pre>
-<h4 id="defining-a-trait"><a class="header" href="#defining-a-trait">Defining a trait</a></h4>
-<p>Defining a trait is currently a low-level module operation. It’s done by
-implementing a handler which will be called to populate the relevant methods
-when the trait is implement. Such as this snippet for the <code>Iterator</code> trait:</p>
+</code></pre>
+<h2 id="defining-a-trait"><a class="header" href="#defining-a-trait">Defining a trait</a></h2>
+<p>Defining a custom trait is a low-level module operation. You register a handler
+that populates the trait’s methods whenever the trait is implemented on a type.
+Here is a simplified sketch of the <code>Iterator</code> trait:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>let mut m = Module::with_crate("std", ["iter"]);
@@ -1862,9 +1823,8 @@ missing. All the relevant associated functions are also provided, such as
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="workspaces-and-packages"><a class="header" href="#workspaces-and-packages">Workspaces and Packages</a></h1>
 <p>Workspaces in Rune are an optional feature to help you organize larger
-collections of Rune packages. To create a workspaces, you need to create
-a <code>Rune.toml</code> manifest that tells Rune where to find the projects which
-comprise the workspace:</p>
+collections of Rune packages. To create a workspace, add a <code>Rune.toml</code> manifest
+that tells Rune where to find the member packages:</p>
 <pre><code class="language-toml">[workspace]
 members = [
     "package-a",
@@ -1878,29 +1838,8 @@ own <code>Rune.toml</code> manifest to give the package a name:</p>
 name = "a"
 version = "0.0.0"
 </code></pre>
-<p>Within a package, Rune will automatically detect different types of compilation
-targets based on the directory structure of the package. This is similar to the</p>
-<h2 id="declarations-bundled-by-cargo-crates"><a class="header" href="#declarations-bundled-by-cargo-crates">Declarations bundled by cargo crates</a></h2>
-<p>A Rust crate which embeds Rune, or provides modules for it, can ship
-declaration sources describing what it installs and name them in its
-<code>Cargo.toml</code>:</p>
-<pre><code class="language-toml">[package.metadata.rune]
-declarations = ["rune/*.d.rn"]
-</code></pre>
-<p>Each entry is a path relative to the crate’s manifest directory, in which <code>*</code>
-matches any part of a file or directory name. The language server finds the
-cargo project it was opened in by the nearest <code>Cargo.toml</code> at or above the
-directory the editor opened, runs <code>cargo metadata --offline</code> for it, and
-compiles what every package in it names beside each script it builds - those of
-a workspace and loose scripts alike. Only crates that cargo knows about are
-looked at, so a dependency fetched from a registry has to include the files in
-what it publishes.</p>
-<p>Cargo is asked once when the server starts and again whenever a <code>Cargo.toml</code> is
-saved or reported changed by the editor. If its dependencies cannot be resolved
-offline it is asked about the workspace alone. A missing or failing <code>cargo</code>, one
-which takes longer than ten seconds, or a malformed <code>[package.metadata.rune]</code>
-is logged as a warning and does not stop the server.</p>
-<p><a href="https://doc.rust-lang.org/cargo/guide/project-layout.html">Rust package layout</a>:</p>
+<p>Within a package, Rune automatically detects different types of compilation
+targets based on the directory structure, similar to the <a href="https://doc.rust-lang.org/cargo/guide/project-layout.html">Rust package layout</a>:</p>
 <ul>
 <li>Source code goes in the <code>src</code> directory.</li>
 <li>The default executable is <code>src/main.rn</code>, and will be named the same as the
@@ -2050,6 +1989,26 @@ error: Missing macro module::printline
 under its directory, are compiled beside each of its entry points, which is how
 a project describes the host its scripts are run in. A <code>.d.rn</code> file is never an
 entry point itself, even under <code>src/bin</code>.</p>
+<h2 id="declarations-bundled-by-cargo-crates"><a class="header" href="#declarations-bundled-by-cargo-crates">Declarations bundled by cargo crates</a></h2>
+<p>A Rust crate which embeds Rune, or provides modules for it, can ship
+declaration sources describing what it installs and name them in its
+<code>Cargo.toml</code>:</p>
+<pre><code class="language-toml">[package.metadata.rune]
+declarations = ["rune/*.d.rn"]
+</code></pre>
+<p>Each entry is a path relative to the crate’s manifest directory, in which <code>*</code>
+matches any part of a file or directory name. The language server finds the
+cargo project it was opened in by the nearest <code>Cargo.toml</code> at or above the
+directory the editor opened, runs <code>cargo metadata --offline</code> for it, and
+compiles what every package in it names beside each script it builds - those of
+a workspace and loose scripts alike. Only crates that cargo knows about are
+looked at, so a dependency fetched from a registry has to include the files in
+what it publishes.</p>
+<p>Cargo is asked once when the server starts and again whenever a <code>Cargo.toml</code> is
+saved or reported changed by the editor. If its dependencies cannot be resolved
+offline it is asked about the workspace alone. A missing or failing <code>cargo</code>, one
+which takes longer than ten seconds, or a malformed <code>[package.metadata.rune]</code>
+is logged as a warning and does not stop the server.</p>
 <h2 id="dependencies"><a class="header" href="#dependencies">Dependencies</a></h2>
 <p>A package can name other packages it depends on in a <code>[dependencies]</code> section
 of its manifest. The only kind of dependency there is a path dependency: a
@@ -2075,11 +2034,10 @@ other than a path dependency - a version, a <code>git</code> source, a key besid
 is reported in the manifest where it is written, as is a path without a
 <code>Rune.toml</code> and a package which ends up depending on itself.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="rune-types"><a class="header" href="#rune-types">Rune types</a></h1>
-<p>Types in Rune are identified uniquely by their <em>item</em>. An item path is a
-scope-separated identifier, like <code>std::f64</code>. This particular item identifies
-a type.</p>
-<p>These items can be used to perform basic type checking using the <code>is</code> and <code>is not</code> operations, like this:</p>
+<h1 id="built-in-types"><a class="header" href="#built-in-types">Built-in types</a></h1>
+<p>Every type in Rune is identified by its <em>item</em> — a module-qualified path such as
+<code>std::f64</code> or <code>String</code>.</p>
+<p>You can check a value’s type at runtime with the <code>is</code> and <code>is not</code> operators:</p>
 <pre><code class="language-rune">assert!(() is Tuple, "tuples should be tuples");
 assert!((1, 2) is Tuple, "tuples should be tuples");
 assert!(true is bool, "bools should be bools");
@@ -2094,8 +2052,7 @@ assert!(["hello", "world"] is Vec, "vectors should be vectors");
 </code></pre>
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/types/types.rn
 </code></pre>
-<p>Conversely, the type check would fail if you’re providing a value which is not
-of that type.</p>
+<p>If the value does not have that type, the check evaluates to <code>false</code>:</p>
 <pre><code class="language-rune">assert!(["hello", "world"] is String, "vectors should be strings");
 </code></pre>
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/types/bad_type_check.rn
@@ -2109,8 +2066,7 @@ Backtrace:
 scripts/book/types/bad_type_check.rn:1:1:
 assert!(["hello", "world"] is String, "vectors should be strings");
 </code></pre>
-<p>This gives us insight at runtime which type is which, and allows Rune scripts to
-make decisions depending on what type a value has.</p>
+<p>This lets Rune scripts inspect types at runtime and branch on them:</p>
 <pre><code class="language-rune">fn dynamic_type(n) {
     if n is String {
         "n is a String"
@@ -2130,9 +2086,8 @@ n is a String
 n is a vector
 n is unknown
 </code></pre>
-<p>A tighter way to accomplish this would be by using pattern matching, a mechanism
-especially suited for many conditional branches. Especially when the branches
-are different types or variants in an enum.</p>
+<p>When you have several types or enum variants to handle, a <code>match</code> expression is
+usually cleaner than a chain of <code>if</code> checks:</p>
 <pre><code class="language-rune">fn dynamic_type(n) {
     match n {
         n if n is String =&gt; "n is a String",
@@ -2151,23 +2106,22 @@ n is a vector
 n is unknown
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="primitive-and-reference-types"><a class="header" href="#primitive-and-reference-types">Primitive and reference types</a></h1>
-<p>Primitives are values stored immediately on the stack. In Rust terminology,
-these types are <code>Copy</code>, so reassigning them to different values will create
-distinct <em>copies</em> of the underlying value.</p>
-<p>The primitives available in Rune are:</p>
+<h1 id="primitives-and-references"><a class="header" href="#primitives-and-references">Primitives and references</a></h1>
+<p>Primitive values are stored directly on the stack. In Rust terminology, these
+types are <code>Copy</code>: assigning a primitive to another variable creates an
+independent copy of the value.</p>
+<p>Rune’s primitive types are:</p>
 <ul>
 <li>The unit <code>()</code>.</li>
-<li>Booleans, <code>true</code> and <code>false</code>.</li>
-<li>Bytes, like <code>b'\xff'</code>.</li>
-<li>Characters, like <code>'今'</code>. Which are 4 byte wide characters.</li>
-<li>Integers, like <code>42</code>. Which are 64-bit signed integers.</li>
-<li>Floats, like <code>3.1418</code>. Which are 64-bit floating point numbers.</li>
-<li>Static strings, like <code>"Hello World"</code>.</li>
+<li>Booleans: <code>true</code> and <code>false</code>.</li>
+<li>Bytes: <code>b'\xff'</code>.</li>
+<li>Characters: <code>'今'</code> (4-byte Unicode scalar values).</li>
+<li>Integers: <code>42</code> (64-bit signed integers, <code>i64</code>).</li>
+<li>Floats: <code>3.1418</code> (64-bit floating-point numbers, <code>f64</code>).</li>
+<li>Static strings: string literals like <code>"Hello World"</code>.</li>
 <li>Type hashes.</li>
 </ul>
-<p>You can see that these bytes are <code>Copy</code> when assigning them to a different
-variable, because a separate copy of the value will be used automatically.</p>
+<p>Because primitives are <code>Copy</code>, changing one variable leaves any copy unchanged:</p>
 <pre><code class="language-rune">let a = 1;
 let b = a;
 a = 2;
@@ -2178,9 +2132,9 @@ println!("{b}");
 2
 1
 </code></pre>
-<p>Other types like <em>strings</em> are stored by reference. Assigning them to a
-different variable will only <em>copy their reference</em>, but they still point to the
-same underlying data.</p>
+<p>Heap-allocated types — such as mutable <code>String</code> values, vectors, objects, and
+structs — are stored by reference. Assigning one to another variable copies the
+reference, so both variables point to the same underlying data:</p>
 <pre><code class="language-rune">let a = String::from("Hello");
 let b = a;
 a.push_str(" World");
@@ -2193,8 +2147,8 @@ Hello World
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="vectors"><a class="header" href="#vectors">Vectors</a></h1>
-<p>A vector is a native data structure of Rune which is a dynamic list of values. A
-vector isn’t typed, and can store <em>any</em> Rune values.</p>
+<p>A vector is a growable list of values. Because Rune is dynamically typed, a
+single vector can hold values of any type:</p>
 <pre><code class="language-rune">pub fn main() {
     let values = ["Hello", 42];
 
@@ -2278,7 +2232,7 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
 [10]
 </code></pre>
 <p>If you have a vector which has values of non-uniform types, you can use
-<a href="https://docs.rs/rune/0/rune/struct.VecTuple.html"><code>VecTuple</code></a> to deal with them.</p>
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.VecTuple.html"><code>VecTuple</code></a> to deal with them.</p>
 <pre class="playground"><code class="language-rust">use rune::runtime::VecTuple;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -2326,8 +2280,7 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="objects"><a class="header" href="#objects">Objects</a></h1>
-<p>Objects are anonymous maps, which support defining and using arbitrary string
-keys.</p>
+<p>Objects are anonymous key-value maps with string keys, written with <code>#{ ... }</code>:</p>
 <pre><code class="language-rune">let values = #{};
 values["first"] = "bar";
 values["second"] = 42;
@@ -2352,10 +2305,8 @@ key did not exist
 ("first", "bar")
 ("second", 42)
 </code></pre>
-<p>These are useful because they allow their data to be specified dynamically,
-which is exactly the same use case as storing unknown JSON.</p>
-<p>One of the biggest motivations for Rune to have anonymous objects is so that
-we can natively handle data with unknown structure.</p>
+<p>Because an object’s keys are decided at runtime, objects work naturally for
+unstructured data such as JSON:</p>
 <pre><code class="language-rune">async fn get_commits(repo, limit) {
     let limit = limit.unwrap_or(10);
 
@@ -2382,9 +2333,8 @@ cba225dad143779a0a9543cfb05cde9710083af5
 3f6310eeeaca22d0373cc11d8b34d346bd12a364
 </code></pre>
 <h2 id="using-objects-from-rust"><a class="header" href="#using-objects-from-rust">Using objects from Rust</a></h2>
-<p>Objects are represented externally as the <a href="https://docs.rs/rune/0/rune/type.Object.html"><code>Object</code></a> type alias. The keys are
-always strings, but its value must be specified as the sole type parameter.
-Note that the dynamic <a href="https://docs.rs/rune/0/rune/enum.Value.html"><code>Value</code></a> can be used if the type is unknown.</p>
+<p>Objects are represented in Rust by the <a href="https://docs.rs/rune/latest/rune/runtime/struct.Object.html"><code>Object</code></a> struct, which maps string keys
+to dynamic <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>s:</p>
 <pre><code class="language-rust noplaypen">use rune::alloc;
 use rune::runtime::Object;
 use rune::sync::Arc;
@@ -2436,9 +2386,8 @@ Some("World")
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="tuples"><a class="header" href="#tuples">Tuples</a></h1>
-<p>Tuples in Rune are fixed-size sequences of values. Similarly to a vector, tuples
-can contain any sequence of values. But there’s no way to change the size of a
-tuple.</p>
+<p>Tuples are fixed-size sequences of values. Like vectors, a tuple can hold values
+of any type, but its length cannot change after creation:</p>
 <pre><code class="language-rune">let values = ("Now", "You", "See", "Me");
 dbg!(values);
 
@@ -2645,15 +2594,13 @@ Other user: newt.
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="enums"><a class="header" href="#enums">Enums</a></h1>
-<p>Rune has support for <em>enumerations</em>. These allow you to define a type with zero
-or more <em>variants</em>, where each variant can hold a distinct set of data.</p>
-<p>In a dynamic programming language enums might not seem quite as useful, but it’s
-important for Rune to support them to have a level of feature parity with Rust.</p>
-<p>Even so, in this section we’ll explore some cases where enums are useful.</p>
+<p>Rune supports <em>enumerations</em> (<code>enum</code>), which define a type with a fixed set of
+<em>variants</em>, each optionally carrying its own data.</p>
+<p>Enums are useful for modeling a closed set of states or choices, especially when
+paired with <code>match</code>.</p>
 <h2 id="the-option-enum"><a class="header" href="#the-option-enum">The <code>Option</code> enum</a></h2>
-<p>Rune has native support for <code>Option</code>, the same enum available in Rust that
-allows you to represent data that can either be present with <code>Option::Some</code>, or
-absent with <code>Option::None</code>.</p>
+<p>Rune includes Rust’s <code>Option</code> enum to represent a value that may be present
+(<code>Option::Some</code>) or absent (<code>Option::None</code>):</p>
 <pre><code class="language-rune">fn count_numbers(limit) {
     let limit = limit.unwrap_or(10);
 
@@ -2684,20 +2631,17 @@ Second count!
 Count: 0
 Count: 1
 </code></pre>
-<p>Using an <code>Option</code> allows us to easily model the scenario where we have an
-optional function parameter, with a default fallback value.</p>
-<p>In the next section we’ll be looking into a control flow construct which gives
-<code>Option</code> superpowers.</p>
-<p>The try operator.</p>
+<p>Using <code>Option</code> makes optional parameters and fallback defaults explicit. The
+<a href="#try-operator">Try operator</a> chapter shows how <code>?</code> makes working with
+<code>Option</code> and <code>Result</code> concise.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="external-types"><a class="header" href="#external-types">External types</a></h1>
-<p>When a type is declared outside of Rune it is said to be <em>external</em>. External
-types are declared when setting up native modules. And Rune allows various
-levels of integration with the language.</p>
-<p>On the simplest level an external type is entirely opaque. Rune knows nothing
-about it except that it is a value bound to a variable.</p>
-<p>Below is the most simple example of an external type. It’s implemented by
-deriving <a href="https://docs.rs/rune/latest/rune/derive.Any.html">Any</a> which can do a lot of heavy lifting for us.</p>
+<p>Types defined in Rust and registered through a native module are called
+<em>external types</em>. Rune lets you choose how much of an external type to expose
+to scripts.</p>
+<p>At the simplest level, an external type is completely opaque: Rune scripts can
+hold and pass values of that type, but cannot inspect their fields.</p>
+<p>Here is a minimal external type using the <a href="https://docs.rs/rune/latest/rune/derive.Any.html"><code>Any</code></a> derive macro:</p>
 <pre><code class="language-rust noplaypen">use rune::runtime::Vm;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -2751,22 +2695,20 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
     assert_eq!(output.value, 42);
     Ok(())
 }</code></pre>
-<p>This type isn’t particularly useful. Attempting to access a field on <code>external</code>
-would simply error. We have to instruct Rune how the field is accessed.</p>
-<p>Luckily <a href="https://docs.rs/rune/latest/rune/derive.Any.html">Any</a> allows us to easily do that by marking the fields we want to make
-accessible to Rune with <code>#[rune(get)]</code>.</p>
+<p>With that definition, attempting to read a field on <code>external</code> fails at runtime
+because no fields have been exposed yet.</p>
+<p>To let scripts read a field, annotate it with <code>#[rune(get)]</code>:</p>
 <pre><code class="language-rust noplaypen">#[derive(Debug, Any)]
 struct External {
     #[rune(get)]
     value: u32,
 }</code></pre>
-<p>With our newfound power we can now read <code>external.value</code>.</p>
+<p>Scripts can now read <code>external.value</code>:</p>
 <pre><code class="language-rune">pub fn main(external) {
     println!("{}", external.value);
 }
 </code></pre>
-<p>Setting the value is similarly simple. We simply mark the field with
-<code>#[rune(set)]</code>.</p>
+<p>To allow writes as well, add <code>#[rune(set)]</code>:</p>
 <pre><code class="language-rust noplaypen">#[derive(Debug, Any)]
 struct External {
     #[rune(get, set)]
@@ -2781,9 +2723,8 @@ struct External {
 <p>Note: See the section about <a href="#field-functions">Field Functions</a> for a
 complete reference of the available attributes.</p>
 </blockquote>
-<h1 id="external-enums"><a class="header" href="#external-enums">External enums</a></h1>
-<p>Enums have a few more tricks that we need to cover. We want to be able to
-<em>pattern match</em> and <em>construct</em> external enums.</p>
+<h2 id="external-enums"><a class="header" href="#external-enums">External enums</a></h2>
+<p>External enums can also be <em>pattern matched</em> and <em>constructed</em> from Rune.</p>
 <p>There are three kinds of variants in an enum:</p>
 <ul>
 <li>Unit variants which have no fields. E.g. <code>External::Unit</code>.</li>
@@ -2824,7 +2765,7 @@ that pattern matching will only see fields that are annotated with
     match external {
         External::First(a) =&gt; a,
         External::Second(b) =&gt; b,
-        External::Third { c } =&gt; b,
+        External::Third { c } =&gt; c,
     }
 }
 </code></pre>
@@ -2874,7 +2815,7 @@ impl Point {
     fn len(self) -&gt; f64;
 }
 </code></pre>
-<p>Functions have no bodies, and unlike in an ordinary source arguments, return
+<p>Functions have no bodies, and unlike in an ordinary source, arguments, return
 values and fields may carry types. Anything which is not a declaration - a
 function body, a constant, a statement, a macro call - is reported where it was
 written.</p>
@@ -2912,10 +2853,14 @@ shows its signature and documentation, going to its definition opens the
 declaration source, and completion offers declared functions and types.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="try-operator"><a class="header" href="#try-operator">Try operator</a></h1>
-<p>The try operator (<code>?</code>) is a control flow operator which causes a function to
-return early in case the value being tried over has a certain value.</p>
-<p>For <code>Option</code>, this causes the function to return if it has the <code>Option::None</code>
-variant.</p>
+<p>The try operator (<code>?</code>) unwraps a successful value or returns early from the
+enclosing function when a value represents failure or absence:</p>
+<ul>
+<li>On <code>Option</code>, <code>?</code> returns <code>None</code> early, or unwraps <code>Some(value)</code> to <code>value</code>.</li>
+<li>On <code>Result</code>, <code>?</code> returns <code>Err(error)</code> early, or unwraps <code>Ok(value)</code> to
+<code>value</code>.</li>
+</ul>
+<p>Here is an example using <code>?</code> with <code>Option</code>:</p>
 <pre><code class="language-rune">fn checked_div_mod(a, b) {
     let div = a.checked_div(b)?;
     Some((div, a % b))
@@ -2934,12 +2879,11 @@ Result: 2, 1
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="generators"><a class="header" href="#generators">Generators</a></h1>
-<p>Generators are a convenient method for constructing functions which are capable
-of suspending themselves and their state.</p>
-<p>The simplest use case for generators is to create a kind of iterator, whose
-state is stored in the generator function.</p>
-<p>With this, we can create a fairly efficient generator to build fibonacci
-numbers.</p>
+<p>A generator is a function that can pause its execution with <code>yield</code>, keep its
+local state, and resume where it left off the next time it is asked for a value.</p>
+<p>The most common use for generators is writing an iterator whose state lives in
+ordinary local variables. For example, here is a generator that produces
+Fibonacci numbers:</p>
 <pre><code class="language-rune">fn fib() {
     let a = 0;
     let b = 1;
@@ -2978,11 +2922,10 @@ while let Some(n) = g.next() {
 144
 </code></pre>
 <h2 id="advanced-generators-with-generatorstate"><a class="header" href="#advanced-generators-with-generatorstate">Advanced generators with <code>GeneratorState</code></a></h2>
-<p>Generators internally are a bit more complex than that.
-The <code>next</code> function simply slates over some of that complexity to make simple
-things easier to do.</p>
-<p>The first thing to know is that <code>yield</code> itself can actually <em>produce</em> a value,
-allowing the calling procedure to send values to the generator.</p>
+<p>Internally, generators support two-way communication. The <code>next</code> method hides
+some of that detail for simple iteration.</p>
+<p>First, <code>yield</code> is an expression: the caller can pass a value into <code>resume</code>, and
+that value becomes the result of <code>yield</code> inside the generator:</p>
 <pre><code class="language-rune">fn printer() {
     let collected = [];
 
@@ -3004,11 +2947,10 @@ printer.resume((1, 2, 3));
 "John"
 (1, 2, 3)
 </code></pre>
-<p>But wait, what happened to the first value we sent, <code>1</code>?</p>
-<p>Well, generators don’t run immediately, they need to be “warmed up” by calling
-resume once.
-At that point it runs the block prior to the first yield, we can see this by
-instrumenting our code a little.</p>
+<p>Why was the first value we sent (<code>1</code>) not printed?</p>
+<p>Generators do not start running until <code>resume</code> is called for the first time.
+That initial call runs the code up to the first <code>yield</code> (so the argument passed
+to it has nowhere to be received). We can see this by printing progress messages:</p>
 <pre><code class="language-rune">fn printer() {
     loop {
         println!("waiting for value...");
@@ -3035,11 +2977,10 @@ waiting for value...
 (1, 2, 3)
 waiting for value...
 </code></pre>
-<p>Ok, so we understand how to <em>send</em> values into a generator.
-But how do we <em>receive</em> them?</p>
-<p>This adds a bit of complexity, since we need to pull out <code>GeneratorState</code>.
-This enum has two variants: <code>Yielded</code> and <code>Complete</code>, and represents all the
-possible states a generator can suspend itself into.</p>
+<p>Now we know how to <em>send</em> values into a generator. To inspect both yielded
+values and the final return value, use <code>GeneratorState</code>. This enum has two
+variants — <code>Yielded</code> and <code>Complete</code> — representing every state a generator can
+pause in:</p>
 <pre><code class="language-rune">fn print_once() {
     let out = yield 1;
     println!("{out:?}");
@@ -3089,16 +3030,11 @@ dbg!(printer.resume(()));
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="closures"><a class="header" href="#closures">Closures</a></h1>
-<p>We’ve gone over functions before, and while incredibly useful there’s a few more
-tricks worth mentioning.</p>
-<p>We’ll also be talking about closures, an anonymous function with the ability to
-<em>close over</em> its environment, allowing the function to use and manipulate things
-from its environment.</p>
+<p>In addition to named functions, Rune supports function pointers and <em>closures</em> —
+anonymous functions that can capture variables from their surrounding scope.</p>
 <h2 id="function-pointers"><a class="header" href="#function-pointers">Function pointers</a></h2>
-<p>Every function can be converted into a function pointer simply by referencing
-its name without calling it.</p>
-<p>This allows for some really neat tricks, like passing in a function which
-represents the operation you want another function to use.</p>
+<p>Any named function can be passed around as a value by referencing its name
+without calling it:</p>
 <pre><code class="language-rune">fn do_thing(op) {
     op(1, 2)
 }
@@ -3119,9 +3055,8 @@ Result: 3
 Result: -1
 </code></pre>
 <h2 id="closures-1"><a class="header" href="#closures-1">Closures</a></h2>
-<p>Closures are anonymous functions which closes over their environment.
-This means that they capture any variables used inside of the closure, allowing
-them to be used when the function is being called.</p>
+<p>Closures are anonymous functions that capture variables from the scope where
+they are defined, letting you use those variables whenever the closure is called:</p>
 <pre><code class="language-rune">fn work(op) {
     op(1, 2)
 }
@@ -3138,12 +3073,10 @@ Result: 3
 <p>Hint: Closures which do not capture their environment are <em>identical</em> in
 representation to a function.</p>
 </blockquote>
-<h1 id="functions-outside-of-the-vm"><a class="header" href="#functions-outside-of-the-vm">Functions outside of the Vm</a></h1>
-<p>Now things get <em>really</em> interesting.
-Runestick, the virtual machine driving Rune, has support for passing function
-pointers out of the virtual machine using the <code>Function</code> type.</p>
-<p>This allows you to write code that takes a function constructed in Rune, and use
-it for something else.</p>
+<h2 id="calling-rune-functions-from-rust"><a class="header" href="#calling-rune-functions-from-rust">Calling Rune functions from Rust</a></h2>
+<p>Rune’s virtual machine can also return function pointers and closures to Rust
+through the <code>Function</code> type, so host code can store and invoke callbacks written
+in Rune:</p>
 <pre><code class="language-rust noplaypen">use rune::runtime::Function;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -3219,20 +3152,19 @@ error: Variable moved
 Error: Failed to build rune sources (see diagnostics for details)
 </code></pre>
 <blockquote>
-<p>Moving indiscriminately applies to types which in principle could be copied
-(like integers). We simply don’t have the necessary type information available
-right now to make that decision. If you know that the value can be copied and
-you want to do so: assign it to a separate variable.</p>
+<p>Note: Moving applies to all captured variables, including primitives that
+could otherwise be copied (like integers), because Rune does not know their
+types at compile time. If you still need a copy outside the closure, assign it
+to a separate variable first.</p>
 </blockquote>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="asynchronous-programming"><a class="header" href="#asynchronous-programming">Asynchronous programming</a></h1>
-<p>Rune has first class support for Rust-like asynchronous programming.
-In this section we’ll be briefly covering what asynchronous programming is, and
-how it applies to Rune as a dynamic programming language.</p>
-<h2 id="what-is-it"><a class="header" href="#what-is-it">What is it?</a></h2>
-<p>Asynchronous code allows us to run multiple tasks concurrently, and work with
-the result of those tasks.</p>
-<p>A typical example would be if we want to perform multiple HTTP requests at once:</p>
+<p>Rune has built-in support for Rust-style asynchronous programming (<code>async</code>,
+<code>.await</code>, and <code>select</code>). This chapter introduces how async code works in Rune.</p>
+<h2 id="what-is-asynchronous-programming"><a class="header" href="#what-is-asynchronous-programming">What is asynchronous programming?</a></h2>
+<p>Asynchronous code lets a program make progress on multiple waiting tasks
+concurrently — for example, sending two HTTP requests at the same time instead
+of waiting for the first to finish before starting the second:</p>
 <pre><code class="language-rune">let a = http::get("https://google.com");
 let b = http::get("https://amazon.com");
 
@@ -3257,10 +3189,10 @@ loop {
 <p>In the above code we send two requests <em>concurrently</em>. They are both processed
 at the same time and we collect the result.</p>
 <h2 id="select-blocks"><a class="header" href="#select-blocks"><code>select</code> blocks</a></h2>
-<p>A fundamental construct of async programming in Rune is the <code>select</code> block.
-It enables us to wait on a set of futures at the same time.</p>
-<p>A simple example of this is if we were to implement a simple request with a
-timeout:</p>
+<p>A <code>select</code> block waits on several <em>futures</em> (values representing asynchronous
+work that will finish later) at the same time and runs the branch for whichever
+completes first.</p>
+<p>For example, here is an HTTP request paired with a timeout:</p>
 <pre><code class="language-rune">struct Timeout;
 
 async fn request(timeout) {
@@ -3288,16 +3220,14 @@ if let Err(Timeout) = request(4000).await {
 200 OK
 Request timed out!
 </code></pre>
-<p>But wait, this is taking three seconds. We’re not running the requests
-concurrently any longer!</p>
-<p>Well, while the request and the <em>timeout</em> is run concurrently, the <code>request</code>
-function is run one at-a-time.</p>
-<p>To fix this we need two new things: <code>async</code> functions and <code>.await</code>.</p>
+<p>Notice, though, that this takes three seconds: while each request races its own
+timeout concurrently, the <code>request</code> function itself runs one request at a time.</p>
+<p>To run both requests concurrently, we need <code>async</code> functions and <code>.await</code>.</p>
 <h2 id="async-functions"><a class="header" href="#async-functions"><code>async</code> functions</a></h2>
-<p><code>async</code> functions are just like regular functions, except that when called they
-produce a <code>Future</code>.</p>
-<p>In order to get the result of this <code>Future</code> it must be <code>.await</code>ed. And <code>.await</code>
-is only permitted inside of <code>async</code> functions and closures.</p>
+<p>An <code>async</code> function behaves like a regular function except that calling it
+returns a <code>Future</code> instead of running immediately to completion.</p>
+<p>To get the result of a <code>Future</code>, call <code>.await</code> on it. <code>.await</code> is only allowed
+inside <code>async</code> functions, <code>async</code> closures, and <code>async</code> blocks:</p>
 <pre><code class="language-rune">use std::future;
 
 struct Timeout;
@@ -3359,10 +3289,9 @@ Status: 200 OK
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="streams"><a class="header" href="#streams">Streams</a></h1>
-<p>Streams are the asynchronous version of <a href="#generators">Generators</a>.</p>
-<p>They have almost identical <code>next</code> and <code>resume</code> functions, but each must be used
-with <code>.await</code>, and we are now allowed to use asynchronous functions inside of
-the generator.</p>
+<p>Streams are the asynchronous counterpart to <a href="#generators">Generators</a>.</p>
+<p>They expose the same <code>next</code> and <code>resume</code> methods, except that each call must be
+<code>.await</code>ed and the stream body can use asynchronous functions with <code>.await</code>:</p>
 <pre><code class="language-rune">async fn send_requests(list) {
     let client = http::Client::new();
 
@@ -3404,23 +3333,21 @@ very cheap operation.</p>
 let context: Arc&lt;RuntimeContext&gt; = /* todo */;
 
 std::thread::spawn(move || {
-    let mut vm = Vm::new(unit, context);
+    let mut vm = Vm::new(context, unit);
     let value = vm.call(["function"], (42,))?;
     Ok(())
 });
 <span class="boring">}</span></code></pre>
 <blockquote>
-<p>Virtual machines do allocate memory. To avoide this overhead you’d have to
-employ more advanced techniques, such as storing virtual machines in a pool or
-<a href="https://doc.rust-lang.org/std/macro.thread_local.html">thread locals</a>. Once a machine has been acquired the <code>Unit</code> and
-<code>RuntimeContext</code> associated with it can be swapped out to the ones you need
-using <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.unit_mut"><code>Vm::unit_mut</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.context_mut"><code>Vm::context_mut</code></a> respectively.</p>
+<p>Virtual machines allocate stack memory when created. To avoid allocating a new
+<code>Vm</code> on every call, store virtual machines in a pool or <a href="https://doc.rust-lang.org/std/macro.thread_local.html">thread locals</a>. Once
+a machine is acquired, you can swap its <code>Unit</code> and <code>RuntimeContext</code> with
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.unit_mut"><code>Vm::unit_mut</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.context_mut"><code>Vm::context_mut</code></a>.</p>
 </blockquote>
-<p>Using <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.send_execute"><code>Vm::send_execute</code></a> is a way to assert that a given execution is thread
-safe. And allows you to use Rune in asynchronous multithreaded environments,
-such as Tokio. This is achieved by ensuring that all captured arguments are
-<a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>’s, which in contrast to <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>’s are guaranteed to be
-thread-safe:</p>
+<p><a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.send_execute"><code>Vm::send_execute</code></a> checks that an execution is safe to send across threads,
+which lets you spawn Rune futures on multithreaded async runtimes such as Tokio.
+It does this by requiring captured arguments to be <a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>s, which —
+unlike <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>s — are thread-safe:</p>
 <pre class="playground"><code class="language-rust">use rune::alloc::prelude::*;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -3472,7 +3399,7 @@ async fn main() -&gt; rune::support::Result&lt;()&gt; {
 }</code></pre>
 <h2 id="statics-across-threads"><a class="header" href="#statics-across-threads">Statics across threads</a></h2>
 <p><a href="#statics">Static storage</a> follows the same rule as the <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html"><code>Vm</code></a>: a
-<a href="https://docs.rs/rune/latest/rune/runtime/struct.Globals.html"><code>Globals</code></a> holds <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>’s, so it cannot be shared between threads. It is
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.Globals.html"><code>Globals</code></a> holds <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>s, so it cannot be shared between threads. It is
 built per machine, alongside the machine, out of the shared <a href="https://docs.rs/rune/latest/rune/runtime/struct.Unit.html"><code>Unit</code></a>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -3615,22 +3542,18 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
 <pre><code class="language-text">$&gt; cargo run --example statics_threads
 total: 4000
 </code></pre>
-<p>Finally <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html#method.into_sync"><code>Function::into_sync</code></a> exists to coerce a function into a
-<a href="https://docs.rs/rune/latest/rune/runtime/struct.SyncFunction.html"><code>SyncFunction</code></a>, which is a thread-safe variant of a regular <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html"><code>Function</code></a>. This
-is a fallible operation since all values which are captured in the function-type
-in case its a closure has to be coerced to <a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>. If this is not the
-case, the conversion will fail.</p>
+<p>Finally, <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html#method.into_sync"><code>Function::into_sync</code></a> converts a <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html"><code>Function</code></a> into a
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.SyncFunction.html"><code>SyncFunction</code></a>, a thread-safe variant that can be sent across threads. The
+conversion is fallible: if the function is a closure, every value it captured
+must be convertible to a <a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>, or the conversion fails.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="hot-reloading"><a class="header" href="#hot-reloading">Hot reloading</a></h1>
-<p>Compiling a <a href="https://docs.rs/rune/latest/rune/runtime/unit/struct.Unit.html"><code>Unit</code></a> and a [<code>RuntimeContext</code>] are expensive operations compared
-to the cost of calling a function. So you should try to do this as little as
-possible. It is appropriate to recompile a script when the source of the script
-changes. This section provides you with details for how this can be done when
-loading scripts from the filesystem.</p>
-<p>A typical way to accomplish this is to watch a scripts directory using the
-<a href="https://docs.rs/notify"><code>notify</code> crate</a>. This allow the application to generate events whenever changes
-to the directory are detected. See the <a href="https://github.com/rune-rs/rune/blob/main/examples/examples/hot_reloading.rs"><code>hot_reloading</code> example</a> and in
-particular the <a href="https://github.com/rune-rs/rune/blob/main/examples/examples/hot_reloading/path_reloader.rs"><code>PathReloader</code></a> type.</p>
+<p>Compiling a <a href="https://docs.rs/rune/latest/rune/runtime/struct.Unit.html"><code>Unit</code></a> and building a <code>RuntimeContext</code> are much more expensive
+than calling a compiled function, so you should reuse them between calls and
+only recompile when a script’s source changes.</p>
+<p>A common way to hot-reload scripts from disk is to watch a scripts directory
+with the <a href="https://docs.rs/notify"><code>notify</code> crate</a>, which emits events whenever files change. See the
+<a href="https://github.com/rune-rs/rune/blob/main/examples/examples/hot_reloading.rs"><code>hot_reloading</code> example</a> and its <a href="https://github.com/rune-rs/rune/blob/main/examples/examples/hot_reloading/path_reloader.rs"><code>PathReloader</code></a> helper:</p>
 <pre class="playground"><code class="language-rust">#[path = "hot_reloading/path_reloader.rs"]
 mod path_reloader;
 
@@ -3691,32 +3614,27 @@ async fn main() -&gt; Result&lt;()&gt; {
 }</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="macros"><a class="header" href="#macros">Macros</a></h1>
-<p>Rune has support for macros. These are functions which expand into code, and can
-be used by library writers to “extend the compiler”.</p>
-<p>For now, the following type of macros are support:</p>
+<p>Macros are compile-time functions that transform tokens into Rune code, letting
+host libraries add custom syntax or boilerplate-reducing helpers.</p>
+<p>Rune supports three kinds of macros:</p>
 <ul>
-<li>Function-like macros expanding to items (functions, type declarations, ..).</li>
-<li>Function-like macros expanding to expression (statements, blocks, async
-blocks, ..).</li>
-<li>Attribute macros expanding around a function.</li>
+<li>Function-like macros that expand to items (functions, type declarations, etc.).</li>
+<li>Function-like macros that expand to expressions (statements, blocks, async
+blocks, etc.).</li>
+<li>Attribute macros attached to a function.</li>
 </ul>
-<p>Macros can currently only be defined natively. This is to get around the rather
-tricky issue that the code of a macro has to be runnable during compilation.
-Native modules have an edge here, because they have to be defined at a time when
-they are definitely available to the compiler.</p>
+<p>Macros are currently defined in Rust native modules so that their code is
+already compiled and ready when a Rune script is compiled.</p>
 <blockquote>
-<p>Don’t worry though, we will be playing around with <code>macro fn</code> as well, but at
-a later stage 😉 (See <a href="https://github.com/rune-rs/rune/issues/27">issue #27</a>).</p>
+<p>Script-defined macros (<code>macro fn</code>) are tracked in <a href="https://github.com/rune-rs/rune/issues/27">issue #27</a>.</p>
 </blockquote>
-<p>Native modules also means we can re-use all the existing compiler infrastructure
-for Rune as a library for macro authors. Which is really nice!</p>
+<p>Because macros live in Rust, they can use Rune’s own parser and token utilities
+directly.</p>
 <h2 id="writing-a-native-macro"><a class="header" href="#writing-a-native-macro">Writing a native macro</a></h2>
-<p>The following is the definition of the <code>stringy_math!</code> macro. Which is a macro
-that can be invoked on expressions.</p>
-<p>This relies heavily on a Rune-specific <a href="https://docs.rs/rune/0/rune/macro.quote.html"><code>quote!</code> macro</a>. Which is inspired by its
-<a href="https://docs.rs/quote/1/quote/">famed counterpart in the Rust world</a>. A major difference with Rune <code>quote!</code> is
-that we need to pass in the <code>MacroContext</code> when invoking it. This is a detail
-which will be covered in one of the advanced sections.</p>
+<p>Below is the <code>stringy_math!</code> macro, which expands to an expression.</p>
+<p>It uses Rune’s <a href="https://docs.rs/rune/latest/rune/macro.quote.html"><code>quote!</code> macro</a>, inspired by Rust’s <a href="https://docs.rs/quote/1/quote/"><code>quote</code> crate</a>. Unlike
+Rust’s <code>quote!</code>, Rune’s version takes a <code>MacroContext</code> so it can record source
+spans and resolve tokens cleanly:</p>
 <pre><code class="language-rust noplaypen">use crate as rune;
 use crate::ast;
 use crate::compile;
@@ -3749,7 +3667,8 @@ pub fn stringy_math(
     parser.eof()?;
     Ok(output.into_token_stream(cx)?)
 }</code></pre>
-<p>A macro is added to a <a href="https://docs.rs/rune/0/rune/module/struct.Module.html"><code>Module</code></a> using the <a href="https://docs.rs/rune/0/rune/module/struct.Module.html#method.macro_"><code>Module::macro_</code></a> function.</p>
+<p>Register a <code>#[rune::macro_]</code> function on a <a href="https://docs.rs/rune/latest/rune/module/struct.Module.html"><code>Module</code></a> with <a href="https://docs.rs/rune/latest/rune/module/struct.Module.html#method.macro_meta"><code>Module::macro_meta</code></a>
+(or register a plain closure with <a href="https://docs.rs/rune/latest/rune/module/struct.Module.html#method.macro_"><code>Module::macro_</code></a>):</p>
 <pre><code class="language-rust noplaypen">pub fn module() -&gt; Result&lt;rune::Module, rune::ContextError&gt; {
     let mut module = rune::Module::new(["test", "macros"]);
     module.macro_meta(stringy_math)?;
@@ -3765,95 +3684,95 @@ pub fn main() {
 <p>Running this would return <code>200</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="advanced"><a class="header" href="#advanced">Advanced</a></h1>
-<p>This chapter is dedicated to the advanced topics of Rune. Here we will discuss
-the advanced and internal details of the language. This chapter is primarily
-targeted at people who want to understand Rune and Runestick in detail.</p>
+<p>This chapter covers internal details of Rune: drop order, <code>unsafe</code> code,
+sandboxing limits, the virtual machine stack and call frames, and the compiler
+architecture.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="drop-order"><a class="header" href="#drop-order">Drop order</a></h1>
-<p>Rune implements the following rules when determining when a place should be
-dropped.</p>
-<p>Places are distinct from values, in that they refer to a place where a value is
-stored, not the value itself.</p>
-<p>The distinction becomes apparent when we note that the same value can be
-referenced by multiple places:</p>
-<pre><code>let a = 42;
+<p>Rune distinguishes between <em>places</em> (such as variables or fields that hold a
+reference) and <em>values</em> (the underlying data).</p>
+<p>Because non-primitive values are reference counted, multiple places can point to
+the same value:</p>
+<pre><code class="language-rune">let a = 42;
 let b = a;
 </code></pre>
-<p>Above, <code>b</code> is a distinct place that refers to the same value as <code>a</code>.</p>
-<p>There are two ways for a value to be dropped:</p>
+<p>Here, <code>b</code> is a distinct place holding a value. For reference-counted values,
+there are two ways a value can be dropped:</p>
 <ul>
-<li>All the places referencing go out of scope.</li>
+<li>All places referencing it go out of scope.</li>
 <li>The value is explicitly dropped with <code>drop(value)</code>.</li>
 </ul>
-<p>The second variant causes the value to be dropped. Using any of the places
-referencing that value after it has been dropped will cause an error.</p>
-<h4 id="variables"><a class="header" href="#variables">Variables</a></h4>
-<p>A variable declaration like this:</p>
+<p>Explicitly calling <code>drop</code> frees the value immediately. Attempting to read or
+write through any remaining place that still points to it produces a runtime
+error.</p>
+<h2 id="variables"><a class="header" href="#variables">Variables</a></h2>
+<p>A variable declaration defines a place:</p>
 <pre><code class="language-rune">let var = 42;
 </code></pre>
-<p>Defines a place called <code>var</code>.</p>
-<p>Once variables like these go out of scope, their place is dropped. However,
-dropping a place doesn’t necessarily mean the value is dropped. This only
-happens when that is the last place referencing that variable.</p>
+<p>When a variable goes out of scope, its place is dropped. The underlying value is
+only dropped if that was the last place referencing it:</p>
 <pre><code class="language-rune">let object = {
     let var = 42;
-    let object = #{ var };
+    #{ var }
 };
 
-// object can be used here and `var` is still live.
+// `object` can still be used here and `var` is still live.
 </code></pre>
-<h4 id="temporaries"><a class="header" href="#temporaries">Temporaries</a></h4>
-<p>Temporaries are constructed when evaluating any non-trivial expression, such as
-this:</p>
+<h2 id="temporaries"><a class="header" href="#temporaries">Temporaries</a></h2>
+<p>Temporary values are created when evaluating expressions such as:</p>
 <pre><code class="language-rune">let var = [42, (), "hello"];
 </code></pre>
-<p>The drop order for temporaries is not strictly defined and can be extended. But
-never beyond the block in which they are defined.</p>
+<p>The exact drop order for temporaries is not strictly specified and their
+lifetime may be extended, but never past the end of the block in which they are
+created.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="safety"><a class="header" href="#safety">Safety</a></h1>
-<p>Rune is implemented in Rust, but that doesn’t automatically make the language
-safe (as Rust defines safety) since there are some uses of <code>unsafe</code>. In this
-section we’ll be documenting the pieces of the implementation which are
-currently <code>unsafe</code>, rationalize, and document potential soundness holes.</p>
+<p>Rune is written in Rust, but parts of the runtime use <code>unsafe</code> code. This
+section documents the main <code>unsafe</code> components, why they exist, and the
+invariants they rely on.</p>
 <h2 id="internal-any-type"><a class="header" href="#internal-any-type">Internal <code>Any</code> type</a></h2>
-<p>Rune uses an <a href="https://docs.rs/rune/0/rune/runtime/struct.AnyObj.html">internal <code>Any</code> type</a>.</p>
-<p>Apart from the <a href="#conflicts-in-type-hashes">hash conflict</a> documented above, the
-implementation should be sound. We have an internal <code>Any</code> type instead of
-relying on <code>Box&lt;dyn Any&gt;</code> to allow <a href="https://docs.rs/rune/0/rune/runtime/struct.AnyObjVtable.html"><code>AnyObjVtable</code></a> to be implementable by external
-types to support external types through a C ffi.</p>
+<p>Rune uses an <a href="https://docs.rs/rune/latest/rune/runtime/struct.AnyObj.html">internal <code>Any</code> type</a> (<code>AnyObj</code>) rather than <code>Box&lt;dyn Any&gt;</code> so that
+type metadata and vtables can represent both Rust types and external types
+(such as across a C FFI boundary). Type identity relies on deterministic 64-bit
+type hashes.</p>
 <h2 id="sharedt-and-unsafetoref--unsafetomut"><a class="header" href="#sharedt-and-unsafetoref--unsafetomut"><code>Shared&lt;T&gt;</code> and <code>UnsafeToRef</code> / <code>UnsafeToMut</code></a></h2>
-<p>A large chunk of the <code>Shared&lt;T&gt;</code> container is <code>unsafe</code>. This is a container
-which is behaviorally equivalent to <code>Rc&lt;RefCell&lt;T&gt;&gt;</code>.</p>
-<p>We have this because it merges <code>Rc</code> and <code>RefCell</code> and provides the ability to
-have <a href="https://docs.rs/rune/0/rune/runtime/struct.Shared.html#method.into_ref">“owned borrows”</a> and the ability to unsafely decompose these into a raw
-pointer and a raw guard, which is used in many implementations of
-<a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> or <a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a>.</p>
-<p><a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> and <a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a> are conversion traits which are strictly
-used internally to convert values into references. Its safety is documented in
-the trait.</p>
+<p>A large part of the <code>Shared&lt;T&gt;</code> container is implemented with <code>unsafe</code>.
+Behaviorally, <code>Shared&lt;T&gt;</code> is similar to <code>Rc&lt;RefCell&lt;T&gt;&gt;</code>.</p>
+<p>Rune uses a custom container to combine reference counting with dynamic borrow
+checking, support <a href="https://docs.rs/rune/latest/rune/runtime/struct.Shared.html#method.into_ref">“owned borrows”</a>, and decompose a borrow into a raw pointer
+and guard for <a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a>.</p>
+<p><a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a> are internal conversion traits used when
+calling native functions with borrowed arguments. Their safety contracts are
+documented on the traits themselves.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="sandboxing"><a class="header" href="#sandboxing">Sandboxing</a></h1>
-<p>Rune is capable of enforcing the following types of limitations:</p>
+<p>Rune lets a host bound what a script can consume during compilation and
+execution:</p>
 <ul>
-<li>Memory limiting, where you specify the maxium amount of memory that Rune may
-use either during compilation or execution.</li>
-<li>Instruction budgeting, where you can specify how many instructions the virtual
-machine is permitted to execute.</li>
+<li><strong>Instruction budgets:</strong> cap how many VM instructions (and cooperating native
+loop steps) a script may execute.</li>
+<li><strong>Memory limits:</strong> cap how much memory Rune’s allocator may reserve while
+compiling or running a script.</li>
+<li><strong>Compiler limits:</strong> cap nesting depth, macro expansion depth, and constant
+evaluation work through <code>Options</code>.</li>
 </ul>
+<blockquote>
+<p>Note: These safeguards are meant to move Rune toward running untrusted code,
+but a limit only holds where the native functions your host exposes cooperate
+with it. Vet any custom native functions before relying on these bounds.</p>
+</blockquote>
 <h2 id="instruction-budgeting"><a class="header" href="#instruction-budgeting">Instruction budgeting</a></h2>
-<p>Instruction budgeting is performed using the <a href="https://docs.rs/rune/latest/rune/runtime/budget/fn.with.html"><code>with</code> function</a> in the
-<code>rune::budget</code> module.</p>
-<p>The <code>with</code> function is capable of wrapping functions and futures. When wrapping
-a future it ensures that the budget is suspended appropriately with the
-execution of the future.</p>
-<p>Budgeting is only performed on a per-instruction basis in the virtual machine.
-What exactly constitutes an instruction might be a bit vague. But important to
-note is that without explicit co-operation from native functions the budget
-cannot be enforced. So care must be taken with the native functions that you
-provide to Rune to ensure that the limits you impose cannot be circumvented.</p>
+<p>Instruction budgeting is configured with <a href="https://docs.rs/rune/latest/rune/runtime/budget/fn.with.html"><code>budget::with</code></a> in
+<code>rune::runtime::budget</code>.</p>
+<p><code>budget::with</code> wraps both synchronous closures and futures. When wrapping a
+future, the budget is suspended and restored automatically as the future is
+polled.</p>
+<p>The virtual machine consumes one permit per instruction, and Rune’s built-in
+native loops draw from the same budget. Custom native functions that loop must
+also take permits from <code>rune::runtime::budget</code>; otherwise a host cannot
+interrupt them.</p>
 <h2 id="memory-limiting"><a class="header" href="#memory-limiting">Memory limiting</a></h2>
-<p>Memory limiting is performed using the <a href="https://docs.rs/rune/latest/rune/runtime/budget/fn.with.html"><code>with</code> function</a> in the
-<code>rune::alloc::limit</code> module.</p>
+<p>Memory limiting is configured with <a href="https://docs.rs/rune/latest/rune/alloc/limit/fn.with.html"><code>limit::with</code></a> in <code>rune::alloc::limit</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use rune::alloc::prelude::*;
@@ -3872,18 +3791,17 @@ let f = limit::with(1024, || {
 let sum = f.call()?;
 assert_eq!(sum, 32640);
 <span class="boring">}</span></code></pre>
-<p>In order for memory limiting to work as intended, you’re may only use the
-collections provided in the <a href="https://docs.rs/rune/latest/rune/alloc/index.html"><code>rune::alloc</code></a> module. These contain forks of
-popular collections such as <a href="https://doc.rust-lang.org/std/collections/index.html"><code>std::collections</code></a> and <a href="docs.rs/hashbrown"><code>hashbrown</code></a>.</p>
-<p>The <code>with</code> function is capable of wrapping <a href="[futures]:">functions</a> and [futures]. When
-wrapping a future it ensures that the limit is suspended appropriately with the
-execution of the future.</p>
+<p>For memory limiting to apply, allocations must go through the fallible
+collections in <a href="https://docs.rs/rune/latest/rune/alloc/index.html"><code>rune::alloc</code></a> (forks of <a href="https://doc.rust-lang.org/std/collections/index.html"><code>std::collections</code></a> and
+<a href="https://docs.rs/hashbrown"><code>hashbrown</code></a>). Standard library collections bypass this limit.</p>
+<p>Like <code>budget::with</code>, <code>limit::with</code> wraps both synchronous closures and futures,
+suspending and restoring the limit across <code>.await</code> points.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-stack"><a class="header" href="#the-stack">The stack</a></h1>
-<p>Runestick is a stack-based virtual machine. It has two primary places where
-things are stored. <em>The stack</em> and <em>the heap</em>. It has no registers.</p>
-<p>Instructions in the virtual machine operate off the stack. Let’s take a look at
-the add operation with <code>--trace</code> and <code>--dump-stack</code>.</p>
+<p>Rune runs on a stack-based virtual machine. Values live in two places — <em>the
+stack</em> and <em>the heap</em> — and there are no registers.</p>
+<p>Instructions operate directly on the stack. Let’s inspect a simple addition with
+<code>--trace</code> and <code>--dump-stack</code>:</p>
 <pre><code class="language-rune">1 + 3
 </code></pre>
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/the_stack/add.rn --trace --dump-stack
@@ -3917,9 +3835,9 @@ frame #0 (+0)
 <pre><code class="language-text">  0002 = add
     0+0 = 4
 </code></pre>
-<p>We evaluate the <code>add</code> instruction which pops two values from the stack and adds
-them together. Two integers in this instance would use built-in accelerated
-implementations which performs addition.</p>
+<p>We evaluate the <code>add</code> instruction, which pops two values from the stack and adds
+them together. Two integers use built-in accelerated instructions to perform the
+addition.</p>
 <pre><code class="language-text">  0003 = return
 == 4 (7.7691ms)
 </code></pre>
@@ -3928,31 +3846,28 @@ as the return value.</p>
 <pre><code class="language-text"># stack dump
 frame #0 (+0)
 </code></pre>
-<p>This is the stack dump we see after the virtual machine has exited.
-It tells us that at call frame <code>#0 (+0)</code>, the last and empty call frame at stack
-position <code>+0</code> there is nothing on the stack.</p>
+<p>This is the stack dump after the virtual machine exits. It tells us that at call
+frame <code>#0 (+0)</code>, the final call frame at stack position <code>+0</code>, nothing remains on
+the stack.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="call-frames"><a class="header" href="#call-frames">Call frames</a></h1>
-<p>Call frames are a cheap isolation mechanism available in the virtual machine.
-They define a subslice in the stack, preventing the vm from accessing values
-that are outside of the slice.</p>
-<p>They have the following rules:</p>
+<p>Call frames isolate each function call on the virtual machine stack. A call
+frame defines a slice of the stack, preventing instructions inside one function
+from reading or writing values outside its own slice.</p>
+<p>Call frames enforce two rules:</p>
 <ul>
-<li>Instructions cannot access values outside of their current call frame.</li>
-<li>When we return from the call frame the subslice must be empty.</li>
+<li>Instructions cannot access values outside their current call frame.</li>
+<li>When returning from a call frame, its slice must be empty.</li>
 </ul>
-<p>If any these two conditions aren’t maintained, the virtual machine will error.</p>
-<p>Call frames fill two purposes. The subslice provides a well-defined variable
-region. Stack-relative operations like <code>copy 0</code> are always defined relative to
-the top of their call frame. Where <code>copy 0</code> would mean “copy from offset 0 of
-the current stack frame”.</p>
-<p>They also provide a cheap security mechanism against <em>miscompilations</em>. This
-might be made optional in the future once Rune is more stable, but for now it’s
-helpful to detect errors early and protect the user against bad instructions.
-But don’t mistake it for perfect security. Like <a href="https://en.wikipedia.org/wiki/Buffer_overflow_protection">stack protection</a> which is
-common in modern operating systems, the mechanism can be circumvented by
-malicious code.</p>
-<p>To look close at the mechanism, let’s trace the following program:</p>
+<p>If either condition is violated, the virtual machine halts with an error.</p>
+<p>Call frames serve two purposes. First, they give every function a clean local
+address space: stack-relative instructions like <code>copy 0</code> always index from the
+base of the current call frame.</p>
+<p>Second, they act as a guardrail against compiler bugs by catching mismatched
+stack pushes or pops early. Like <a href="https://en.wikipedia.org/wiki/Buffer_overflow_protection">stack protection</a> in operating systems, this
+is a helpful defense-in-depth check rather than a complete security boundary on
+its own.</p>
+<p>To look closely at how call frames work, let’s trace this program:</p>
 <pre><code class="language-rune">fn foo(a, b) {
     a + b
 }
@@ -4035,7 +3950,7 @@ of the current call frame. This is shown as the addresses <code>1+0</code> and <
 value <code>3</code> at <code>0+0</code> is no longer visible, because it is outside of the current
 call frame.</p>
 <p>Let’s have a look at what happens when we <code>return</code>:</p>
-<pre><code>    1+0 = 1
+<pre><code class="language-text">    1+0 = 1
     1+1 = 2
     1+2 = 3
   0003 = clean 2
@@ -4045,48 +3960,41 @@ call frame.</p>
     0+0 = 3
     0+1 = 3
 </code></pre>
-<p>We call the <code>clean 2</code> instruction, which tells the vm to preserve the top of the
-stack (<code>1+2</code>), and clean two items below it, leaving us with <code>3</code>. We then
-<code>return</code>, which jumps us back to <code>frame 0</code>, which now has <code>0+0</code> visible <em>and</em>
-our return value at <code>0+1</code>.</p>
+<p>The <code>clean 2</code> instruction tells the VM to keep the value on top of the stack
+(<code>1+2</code>) and remove the two items below it, leaving <code>3</code>. Then <code>return</code> restores
+<code>frame 0</code>, which now has <code>0+0</code> visible <em>and</em> the return value at <code>0+1</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="compiler-guide"><a class="header" href="#compiler-guide">Compiler guide</a></h1>
-<p>This is intended to be a guide into the compiler architecture for Rune for
-people who want to hack on it.</p>
+<p>This guide gives an overview of Rune’s compiler architecture for contributors
+and readers curious about how scripts become VM instructions.</p>
 <blockquote>
-<p><strong>Rune is in heavy development</strong> and this section is likely to change a lot.</p>
+<p>Note: Compiler internals evolve over time, so check the linked source files
+for the latest structure.</p>
 </blockquote>
-<p>Compiling a rune program involves the following stages:</p>
+<p>Compiling a Rune program involves the following stages:</p>
 <ul>
-<li>Queue the initial source files specified by <a href="https://docs.rs/rune/0/rune/struct.Source.html#method.insert"><code>Source::insert</code></a>.</li>
-<li><strong>Indexing and macro expansion</strong>, which processes tasks in the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/worker.rs"><code>Worker</code></a>
-queue until it is empty. These are:
-<ul>
-<li><code>Task::LoadFile </code> - Loads a single source into <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> file and indexes it.</li>
-<li><code>Task::ExpandUnitWildcard</code> - A deferred expansion of a wildcard import. This
-must happen after indexing because macros might expand into imports.</li>
-</ul>
-</li>
-<li><strong>Compilation</strong> which processes a queue of items to be compiled and assembled.</li>
+<li>Queue the initial source files added through <a href="https://docs.rs/rune/latest/rune/struct.Sources.html#method.insert"><code>Sources::insert</code></a>.</li>
+<li><strong>Indexing and macro expansion</strong>, which processes tasks in the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/worker/mod.rs"><code>Worker</code></a>
+queue until it is empty, including loading source files into the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a>,
+indexing their items, and expanding deferred wildcard imports (which must
+happen after indexing because macros can expand into imports).</li>
+<li><strong>Compilation</strong>, which processes a queue of items to be compiled and assembled
+into VM instructions.</li>
 </ul>
 <h2 id="indexing"><a class="header" href="#indexing">Indexing</a></h2>
-<p>Indexing is primarily handled through the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/indexing/index.rs"><code>Index</code></a> trait, which are
-implemented for the type being indexed with the helper of the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/indexing/index.rs"><code>Indexer</code></a>.</p>
-<p>This walks through the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> to be indexed and construct <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/item.rs">components</a> into an
-item path for every:</p>
+<p>Indexing walks the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> with the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/indexing/indexer.rs"><code>Indexer</code></a> and constructs <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/item.rs">components</a> of
+an item path for each definition:</p>
 <ul>
-<li>Functions, which adds components named after the function. <code>fn foo</code> would add
-<code>foo</code>.</li>
-<li>Closures, blocks, and nested functions, which adds an id component, like <code>$10</code>
-where the number depends on how many sibling components there are. These are
-effectively anonymous, and can’t be referenced through the language directly.</li>
+<li>Named functions add their identifier (for example, <code>fn foo</code> adds <code>foo</code>).</li>
+<li>Closures, blocks, and nested items add an anonymous id component such as <code>$0</code>,
+numbered per enclosing scope. These are anonymous and cannot be named directly
+from Rune code.</li>
 </ul>
 <h2 id="compilation"><a class="header" href="#compilation">Compilation</a></h2>
-<p>The compilation stage processed the entire <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> of every function that is
-queued to be compiled and generates a sequence of instructions for them through
-implementations of the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/assemble/mod.rs"><code>Assemble</code></a> trait.</p>
-<p>This stage uses the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/query.rs"><code>Query</code></a> system to look up metadata about external items,
-and any external item queried for is subsequently queued up to be built.</p>
+<p>The compilation stage processes the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> of each queued function and emits a
+sequence of VM instructions through the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/assemble.rs">assembler</a>.</p>
+<p>During compilation, the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/query/query.rs"><code>Query</code></a> system looks up metadata for referenced items,
+and any local item queried for is automatically queued to be built.</p>
 <p>Consider the following unit:</p>
 <pre><code class="language-rune">return foo();
 
@@ -4119,31 +4027,21 @@ instructions to emit can be made locally.</p>
 optimizations. But it’s definitely true for naive (and therefore fast!) code
 generation.</p>
 </blockquote>
-<p>While compiling we keep track of the following state in the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/compiler.rs"><code>Compiler</code></a></p>
-<p>The source file and id that we are compiling for and global storage used for
-macro-generated identifiers and literals. This is used to resolve values from
-the AST through the corresponding <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/parse/resolve.rs"><code>Resolve</code></a> implementation. An example of this
-is the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/ast/lit_str.rs"><code>Resolve</code> implementation of <code>LitStr</code></a>.</p>
-<p>We keep track of local variables using <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/scopes.rs"><code>Scopes</code></a>. Each block creates a new
-scope of local variables, and this is simply a number that is incremented each
-time a variable is allocated. These can either be named or anonymous. Each named
-variable is associated with an offset relative to the current <a href="#call-frames">call
-frame</a> that can be looked up when a variable needs to be used.</p>
-<p>We maintain information on loops we’re through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/loops.rs"><code>Loops</code></a>. This is a stack that
-contains every loop we are nested in, information on the label in which the loop
-terminates, and locals that would have to be cleaned up in case we encounter a
-<a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/assemble/expr_break.rs"><code>break</code> expression</a>.</p>
-<p>There are a couple more traits which are interesting during compilation:</p>
+<p>While compiling, the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/mod.rs"><code>Compiler</code></a> tracks the following state:</p>
 <ul>
-<li><code>AssembleConst</code> - used for assembling constants.</li>
-<li><code>AssembleFn</code> - used for assembling the content of functions.</li>
-<li><code>AssembleClosure</code> - used for assembling closures.</li>
+<li>The current source file and ID, along with storage for macro-generated
+identifiers and literals. Values are resolved from the AST through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/parse/resolve.rs"><code>Resolve</code></a>
+(for example, the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/ast/lit_str.rs"><code>Resolve</code> implementation of <code>LitStr</code></a>).</li>
+<li>Local variables through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/scopes.rs"><code>Scopes</code></a>. Each block introduces a new scope, and
+each named variable maps to a slot relative to the current <a href="#call-frames">call
+frame</a>.</li>
+<li>Enclosing loops through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/breaks.rs"><code>Loops</code></a>, a stack tracking each active loop’s exit
+label and the locals to clean up on <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/breaks.rs"><code>break</code></a>.</li>
 </ul>
-<p>Let’s look closer at how closures are assembled through AssembleClosure. Once a
-closure is queried for, it is queued up to be built by the query system. The
-closure procedure would be compiled and inserted into the unit separately at a
-given item (like <code>main::$0::$0</code>). And when we invoke the closure, we assemble a
-<em>call</em> to this procedure.</p>
+<p>Once a closure is queried for, it is queued to be built by the query system. The
+closure body is compiled into the unit under its own item path (such as
+<code>main::$0::$0</code>), and evaluating the closure expression loads a handle to that
+function.</p>
 <p>We can see this call by dumping all the dynamic functions in the following
 script:</p>
 <pre><code class="language-rune">let callable = || 42;
@@ -4166,12 +4064,12 @@ fn main::$0::$0() (0xbef6d5f6276cd45e):
 0xbef6d5f6276cd45e = main::$0::$0()
 0x1c69d5964e831fc1 = main()
 </code></pre>
-<p>A function pointer is pushed on the stack <code>load-fn 0xca35663d3c51a903</code>, then
-copied and called with zero arguments.</p>
+<p>A function pointer is pushed onto the stack with <code>load-fn</code>, copied, and called
+with zero arguments.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="deprecated"><a class="header" href="#deprecated">Deprecated</a></h1>
-<p>These are section of the book which have been deprecated for one reason or
-another, but we still want to provide links to.</p>
+<p>These are sections of the book that have been deprecated and kept only to
+preserve old links.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="string-literals"><a href="#string-literals" class="header">String literals</a></h1>
 <p>You’re probably looking for the section about <a href="#template-literals">Template literals</a>.</p>

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,21 +175,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="traits"><a class="header" href="#traits">Traits</a></h1>
-<p>Traits in rune defines a collection associated items. Once a trait is
-implemented by a type we can be sure that all the associated names it defines
-are present on the type.</p>
-<p>Traits allow us to reason about types more abstractly, such as this is an
-iterator.</p>
-<h4 id="limits"><a class="header" href="#limits">Limits</a></h4>
-<p>As usual, Rune doesn’t permit more than one definition of an associated name.
-Attempting to define more than one with the same name results in a build-time
-error. This is in contrast to Rust which allows multiple traits with overlapping
-methods to be defined. So why doesn’t Rune allow for this?</p>
-<p>Since Rune is a dynamic language, consider what would happen in a situation like
-this:</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>struct Foo {
+<p>Traits in Rune define a collection of associated items. Once a type implements a
+trait, every associated method that trait defines is available on the type.</p>
+<p>Traits let you attach shared behavior — such as iterator combinators — to a
+type in one step.</p>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<p>Rune does not allow a type to define two associated items with the same name.
+Attempting to do so is a build-time error. Unlike Rust, Rune cannot allow two
+traits to define overlapping method names on the same type:</p>
+<pre><code class="language-rune">struct Foo {
     /* .. */
 }
 
@@ -213,23 +207,18 @@ let foo = Foo {
 while let Some(value) = foo.next() {
 
 }
-<span class="boring">}</span></code></pre>
-<p>Since there are no type parameters we can’t solve the ambiguity by either only
-having one trait defining the method in scope or by using an unambigious
-function qualified function call.</p>
-<h4 id="implementation"><a class="header" href="#implementation">Implementation</a></h4>
-<p>In the background the user-facing implementation of traits is done by
-implementing protocols just before. Protocols are still used by the virtual
-machine to call functions.</p>
-<p>The separation that protocols provide is important because we don’t want a user
-to <em>accidentally</em> implement an associated method which would then be picked up
-by a trait. Protocols are uniquely defined in their own namespace and cannot be
-invoked in user code.</p>
-<p>As an example, to implement the <code>Iterator</code> trait you have to implement the
-<code>NEXT</code> protocol. So if the <code>NEXT</code> protocol is present and we request that the
-<code>::std::iter::Iterator</code> trait should be implemented, the <code>NEXT</code> protocol
-implementation is used to construct all the relevant associated methods. This is
-done by calling <code>Module::implement_trait</code>.</p>
+</code></pre>
+<p>Because Rune has no static type parameters, it cannot disambiguate between two
+overlapping methods by checking which trait is in scope or through a
+trait-qualified call.</p>
+<h2 id="implementation"><a class="header" href="#implementation">Implementation</a></h2>
+<p>Under the hood, traits build on <em>protocols</em> — internal hooks the virtual machine
+uses to call operations on a value. Protocols live in their own namespace and
+cannot be invoked directly from script code, so a user cannot accidentally
+trigger trait behavior just by choosing a matching method name.</p>
+<p>For example, to implement <code>::std::iter::Iterator</code>, a type implements the <code>NEXT</code>
+protocol and registers the trait with <code>Module::implement_trait</code>. The trait
+handler then generates the standard iterator methods on top of <code>NEXT</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>let mut m = Module::with_item(["module"]);
@@ -246,7 +235,7 @@ struct Iter {
 
 impl Iter {
     #[rune::function(keep, protocol = NEXT)]
-    fn size_hint(&amp;self) -&gt; Option&lt;bool&gt; {
+    fn next(&amp;self) -&gt; Option&lt;bool&gt; {
         Some(true)
     }
 
@@ -259,22 +248,18 @@ impl Iter {
 <p>Note that this allows the <code>Iter</code> type above to specialize its <code>SIZE_HINT</code>
 implementation. If the <code>SIZE_HINT</code> protocol was not defined, a default
 implementation would be provided by the trait.</p>
-<p>As a result of implementing the <code>::std::iter::Iterator</code> trait, the <code>Iter</code> type
-now <em>automatically</em> gets all the iterator-associated function added to it. So
-not only can you call <code>Iter::next</code> to advance the iterator, but also make use of
-combinators such as <code>filter</code>:</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>let it = /* construct Iter */;
+<p>Because <code>Iter</code> implements <code>::std::iter::Iterator</code>, it automatically receives the
+iterator-associated functions such as <code>next</code> and combinators like <code>filter</code>:</p>
+<pre><code class="language-rune">let it = /* construct Iter */;
 
 for value in it.filter(|v| v != true) {
     dbg!(value);
 }
-<span class="boring">}</span></code></pre>
-<h4 id="defining-a-trait"><a class="header" href="#defining-a-trait">Defining a trait</a></h4>
-<p>Defining a trait is currently a low-level module operation. It’s done by
-implementing a handler which will be called to populate the relevant methods
-when the trait is implement. Such as this snippet for the <code>Iterator</code> trait:</p>
+</code></pre>
+<h2 id="defining-a-trait"><a class="header" href="#defining-a-trait">Defining a trait</a></h2>
+<p>Defining a custom trait is a low-level module operation. You register a handler
+that populates the trait’s methods whenever the trait is implemented on a type.
+Here is a simplified sketch of the <code>Iterator</code> trait:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>let mut m = Module::with_crate("std", ["iter"]);

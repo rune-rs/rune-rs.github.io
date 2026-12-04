@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,12 +175,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="template-literals"><a class="header" href="#template-literals">Template literals</a></h1>
-<p>If you’ve been paying attention on previous sections you might have seen odd
-looking strings like <code>`Hello ${name}`</code>. These are called <em>template
-literals</em>, and allow you to conveniently build strings using variables from the
-environment.</p>
+<p>Template literals are strings wrapped in backticks, such as <code>`Hello ${name}`</code>,
+that interpolate variables and expressions directly into text.</p>
 <blockquote>
-<p>Template literals are <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals">a concept borrowed from EcmaScript</a>.</p>
+<p>Template literals are <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals">borrowed from ECMAScript</a>.</p>
 </blockquote>
 <pre><code class="language-rune">let age = 30;
 dbg!(`I am ${age} years old!`);
@@ -188,12 +186,12 @@ dbg!(`I am ${age} years old!`);
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/template_literals/basic_template.rn
 "I am 30 years old!"
 </code></pre>
-<p>Template strings are accelerated by the Vm, each argument uses a <em>display
-protocol</em> and it can be very efficient to build complex strings out of it.</p>
+<p>The VM builds template strings directly using each interpolated value’s <em>display
+protocol</em> (a hook that tells the VM how to format a type as text).</p>
 <h2 id="the-display_fmt-protocol"><a class="header" href="#the-display_fmt-protocol">The <code>DISPLAY_FMT</code> protocol</a></h2>
-<p>The <code>DISPLAY_FMT</code> protocol is a function that can be implemented by any
-<em>external</em> type which allows it to be used in a template string.</p>
-<p>It expects a function with the signature <code>fn(&amp;self, buf: &amp;mut String) -&gt; fmt::Result</code>.</p>
+<p>External Rust types can opt into template string formatting by implementing the
+<code>DISPLAY_FMT</code> protocol — a method with the signature
+<code>fn(&amp;self, f: &amp;mut Formatter) -&gt; fmt::Result</code>:</p>
 <pre><code class="language-rust noplaypen">use rune::{ContextError, Module};
 use rune::runtime::{Protocol, Formatter};
 use std::fmt::Write as _;
@@ -216,8 +214,8 @@ pub fn module() -&gt; Result&lt;Module, ContextError&gt; {
     module.function_meta(StatusCode::display_fmt)?;
     Ok(module)
 }</code></pre>
-<p>This is what allows status codes to be formatted into template strings, any
-types which do not implement this protocol will fail to run.</p>
+<p>Types that do not implement <code>DISPLAY_FMT</code> produce a runtime error when used in a
+template literal:</p>
 <pre><code class="language-rune">let vec = [1, 2, 3];
 dbg!(`${vec}`);
 </code></pre>

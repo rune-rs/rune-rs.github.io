@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,12 +175,12 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="instance-functions"><a class="header" href="#instance-functions">Instance functions</a></h1>
-<p>Instance functions are functions that are associated to a specific type of
-variable. When called they take the form <code>value.foo()</code>, where the <em>instance</em>
-is the first part <code>value</code>. And the <em>instance function</em> is <code>foo()</code>.</p>
-<p>These are a bit special in Rune. Since Rune is a dynamic programming language we
-can’t tell at compile time which instance any specific <code>value</code> can be. So
-instance functions must be looked up at runtime.</p>
+<p>Instance functions are methods associated with a specific type. You call them
+with dot syntax, <code>value.foo()</code>, where <code>value</code> is the <em>instance</em> and <code>foo</code> is the
+<em>instance function</em>.</p>
+<p>Because Rune is dynamically typed, the compiler does not know the concrete type
+of <code>value</code> ahead of time. Instead, instance functions are looked up by type at
+runtime:</p>
 <pre><code class="language-rune">struct Foo;
 
 impl Foo {
@@ -207,21 +207,21 @@ scripts/book/instance_functions/missing_instance_fn.rn:10:1:
 foo.bar();
 </code></pre>
 <blockquote>
-<p>Note: The error is currently a bit nondescript. But in the future we will be
-able to provide better diagnostics by adding debug information.</p>
+<p>Note: When debug information is available, the error includes the function’s
+name alongside its hash.</p>
 </blockquote>
-<p>What you’re seeing above are type and function hashes. These uniquely identify
-the item in the virtual machine and is the result of a deterministic computation
-based on its item. So the hash for the item <code>Foo::new</code> will always be the same.</p>
-<p>In Rust, we can calculate this hash using the <code>Hash::type_hash</code> method:</p>
-<pre><code class="language-rune">use rune::{Hash, ItemBuf};
+<p>The hexadecimal value in the error is a <em>function hash</em>. Hashes uniquely
+identify types and functions inside the virtual machine and are computed
+deterministically from an item’s path, so the hash for <code>Foo::new</code> is always the
+same.</p>
+<p>In Rust, you can compute a type hash with <code>Hash::type_hash</code>:</p>
+<pre><code class="language-rust noplaypen">use rune::{Hash, ItemBuf};
 
 fn main() -&gt; rune::support::Result&lt;()&gt; {
     println!("{}", Hash::type_hash(&amp;ItemBuf::with_item(["Foo", "new"])?));
     println!("{}", Hash::type_hash(["Foo", "new"]));
     Ok(())
-}
-</code></pre>
+}</code></pre>
 <pre><code class="language-text">$&gt; cargo run --example function_hash
 0xb5dc92ab43cb37d9
 0xb5dc92ab43cb37d9
@@ -230,9 +230,9 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
 be stabilized and documented in a future release.</p>
 <h2 id="defining-instance-functions-in-rust"><a class="header" href="#defining-instance-functions-in-rust">Defining instance functions in Rust</a></h2>
 <p>Native instance functions are added to a runtime environment using the
-<a href="https://docs.rs/rune/0/rune/struct.Module.html#method.associated_function"><code>Module::associated_function</code></a> function. The type is identified as the first
+<a href="https://docs.rs/rune/latest/rune/struct.Module.html#method.associated_function"><code>Module::associated_function</code></a> function. The type is identified as the first
 argument of the instance function, and must be a type registered in the module
-using <a href="https://docs.rs/rune/0/rune/struct.Module.html#method.ty"><code>Module::ty</code></a>.</p>
+using <a href="https://docs.rs/rune/latest/rune/struct.Module.html#method.ty"><code>Module::ty</code></a>.</p>
 <pre><code class="language-rust noplaypen">use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
 use rune::{ContextError, Diagnostics, Module, Vm};

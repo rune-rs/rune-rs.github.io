@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,42 +175,36 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="compiler-guide"><a class="header" href="#compiler-guide">Compiler guide</a></h1>
-<p>This is intended to be a guide into the compiler architecture for Rune for
-people who want to hack on it.</p>
+<p>This guide gives an overview of Rune’s compiler architecture for contributors
+and readers curious about how scripts become VM instructions.</p>
 <blockquote>
-<p><strong>Rune is in heavy development</strong> and this section is likely to change a lot.</p>
+<p>Note: Compiler internals evolve over time, so check the linked source files
+for the latest structure.</p>
 </blockquote>
-<p>Compiling a rune program involves the following stages:</p>
+<p>Compiling a Rune program involves the following stages:</p>
 <ul>
-<li>Queue the initial source files specified by <a href="https://docs.rs/rune/0/rune/struct.Source.html#method.insert"><code>Source::insert</code></a>.</li>
-<li><strong>Indexing and macro expansion</strong>, which processes tasks in the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/worker.rs"><code>Worker</code></a>
-queue until it is empty. These are:
-<ul>
-<li><code>Task::LoadFile </code> - Loads a single source into <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> file and indexes it.</li>
-<li><code>Task::ExpandUnitWildcard</code> - A deferred expansion of a wildcard import. This
-must happen after indexing because macros might expand into imports.</li>
-</ul>
-</li>
-<li><strong>Compilation</strong> which processes a queue of items to be compiled and assembled.</li>
+<li>Queue the initial source files added through <a href="https://docs.rs/rune/latest/rune/struct.Sources.html#method.insert"><code>Sources::insert</code></a>.</li>
+<li><strong>Indexing and macro expansion</strong>, which processes tasks in the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/worker/mod.rs"><code>Worker</code></a>
+queue until it is empty, including loading source files into the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a>,
+indexing their items, and expanding deferred wildcard imports (which must
+happen after indexing because macros can expand into imports).</li>
+<li><strong>Compilation</strong>, which processes a queue of items to be compiled and assembled
+into VM instructions.</li>
 </ul>
 <h2 id="indexing"><a class="header" href="#indexing">Indexing</a></h2>
-<p>Indexing is primarily handled through the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/indexing/index.rs"><code>Index</code></a> trait, which are
-implemented for the type being indexed with the helper of the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/indexing/index.rs"><code>Indexer</code></a>.</p>
-<p>This walks through the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> to be indexed and construct <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/item.rs">components</a> into an
-item path for every:</p>
+<p>Indexing walks the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> with the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/indexing/indexer.rs"><code>Indexer</code></a> and constructs <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/item.rs">components</a> of
+an item path for each definition:</p>
 <ul>
-<li>Functions, which adds components named after the function. <code>fn foo</code> would add
-<code>foo</code>.</li>
-<li>Closures, blocks, and nested functions, which adds an id component, like <code>$10</code>
-where the number depends on how many sibling components there are. These are
-effectively anonymous, and can’t be referenced through the language directly.</li>
+<li>Named functions add their identifier (for example, <code>fn foo</code> adds <code>foo</code>).</li>
+<li>Closures, blocks, and nested items add an anonymous id component such as <code>$0</code>,
+numbered per enclosing scope. These are anonymous and cannot be named directly
+from Rune code.</li>
 </ul>
 <h2 id="compilation"><a class="header" href="#compilation">Compilation</a></h2>
-<p>The compilation stage processed the entire <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> of every function that is
-queued to be compiled and generates a sequence of instructions for them through
-implementations of the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/assemble/mod.rs"><code>Assemble</code></a> trait.</p>
-<p>This stage uses the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/query.rs"><code>Query</code></a> system to look up metadata about external items,
-and any external item queried for is subsequently queued up to be built.</p>
+<p>The compilation stage processes the <a href="https://github.com/rune-rs/rune/tree/main/crates/rune/src/ast"><code>AST</code></a> of each queued function and emits a
+sequence of VM instructions through the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/assemble.rs">assembler</a>.</p>
+<p>During compilation, the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/query/query.rs"><code>Query</code></a> system looks up metadata for referenced items,
+and any local item queried for is automatically queued to be built.</p>
 <p>Consider the following unit:</p>
 <pre><code class="language-rune">return foo();
 
@@ -243,31 +237,21 @@ instructions to emit can be made locally.</p>
 optimizations. But it’s definitely true for naive (and therefore fast!) code
 generation.</p>
 </blockquote>
-<p>While compiling we keep track of the following state in the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/compiler.rs"><code>Compiler</code></a></p>
-<p>The source file and id that we are compiling for and global storage used for
-macro-generated identifiers and literals. This is used to resolve values from
-the AST through the corresponding <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/parse/resolve.rs"><code>Resolve</code></a> implementation. An example of this
-is the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/ast/lit_str.rs"><code>Resolve</code> implementation of <code>LitStr</code></a>.</p>
-<p>We keep track of local variables using <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/scopes.rs"><code>Scopes</code></a>. Each block creates a new
-scope of local variables, and this is simply a number that is incremented each
-time a variable is allocated. These can either be named or anonymous. Each named
-variable is associated with an offset relative to the current <a href="./call_frames.html">call
-frame</a> that can be looked up when a variable needs to be used.</p>
-<p>We maintain information on loops we’re through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/loops.rs"><code>Loops</code></a>. This is a stack that
-contains every loop we are nested in, information on the label in which the loop
-terminates, and locals that would have to be cleaned up in case we encounter a
-<a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compiling/assemble/expr_break.rs"><code>break</code> expression</a>.</p>
-<p>There are a couple more traits which are interesting during compilation:</p>
+<p>While compiling, the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/mod.rs"><code>Compiler</code></a> tracks the following state:</p>
 <ul>
-<li><code>AssembleConst</code> - used for assembling constants.</li>
-<li><code>AssembleFn</code> - used for assembling the content of functions.</li>
-<li><code>AssembleClosure</code> - used for assembling closures.</li>
+<li>The current source file and ID, along with storage for macro-generated
+identifiers and literals. Values are resolved from the AST through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/parse/resolve.rs"><code>Resolve</code></a>
+(for example, the <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/ast/lit_str.rs"><code>Resolve</code> implementation of <code>LitStr</code></a>).</li>
+<li>Local variables through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/scopes.rs"><code>Scopes</code></a>. Each block introduces a new scope, and
+each named variable maps to a slot relative to the current <a href="./call_frames.html">call
+frame</a>.</li>
+<li>Enclosing loops through <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/breaks.rs"><code>Loops</code></a>, a stack tracking each active loop’s exit
+label and the locals to clean up on <a href="https://github.com/rune-rs/rune/blob/main/crates/rune/src/compile/v2/breaks.rs"><code>break</code></a>.</li>
 </ul>
-<p>Let’s look closer at how closures are assembled through AssembleClosure. Once a
-closure is queried for, it is queued up to be built by the query system. The
-closure procedure would be compiled and inserted into the unit separately at a
-given item (like <code>main::$0::$0</code>). And when we invoke the closure, we assemble a
-<em>call</em> to this procedure.</p>
+<p>Once a closure is queried for, it is queued to be built by the query system. The
+closure body is compiled into the unit under its own item path (such as
+<code>main::$0::$0</code>), and evaluating the closure expression loads a handle to that
+function.</p>
 <p>We can see this call by dumping all the dynamic functions in the following
 script:</p>
 <pre><code class="language-rune">let callable = || 42;
@@ -290,8 +274,8 @@ fn main::$0::$0() (0xbef6d5f6276cd45e):
 0xbef6d5f6276cd45e = main::$0::$0()
 0x1c69d5964e831fc1 = main()
 </code></pre>
-<p>A function pointer is pushed on the stack <code>load-fn 0xca35663d3c51a903</code>, then
-copied and called with zero arguments.</p>
+<p>A function pointer is pushed onto the stack with <code>load-fn</code>, copied, and called
+with zero arguments.</p>
 
                     </main>
 

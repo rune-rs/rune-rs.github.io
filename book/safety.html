@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,26 +175,23 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="safety"><a class="header" href="#safety">Safety</a></h1>
-<p>Rune is implemented in Rust, but that doesn’t automatically make the language
-safe (as Rust defines safety) since there are some uses of <code>unsafe</code>. In this
-section we’ll be documenting the pieces of the implementation which are
-currently <code>unsafe</code>, rationalize, and document potential soundness holes.</p>
+<p>Rune is written in Rust, but parts of the runtime use <code>unsafe</code> code. This
+section documents the main <code>unsafe</code> components, why they exist, and the
+invariants they rely on.</p>
 <h2 id="internal-any-type"><a class="header" href="#internal-any-type">Internal <code>Any</code> type</a></h2>
-<p>Rune uses an <a href="https://docs.rs/rune/0/rune/runtime/struct.AnyObj.html">internal <code>Any</code> type</a>.</p>
-<p>Apart from the <a href="#conflicts-in-type-hashes">hash conflict</a> documented above, the
-implementation should be sound. We have an internal <code>Any</code> type instead of
-relying on <code>Box&lt;dyn Any&gt;</code> to allow <a href="https://docs.rs/rune/0/rune/runtime/struct.AnyObjVtable.html"><code>AnyObjVtable</code></a> to be implementable by external
-types to support external types through a C ffi.</p>
+<p>Rune uses an <a href="https://docs.rs/rune/latest/rune/runtime/struct.AnyObj.html">internal <code>Any</code> type</a> (<code>AnyObj</code>) rather than <code>Box&lt;dyn Any&gt;</code> so that
+type metadata and vtables can represent both Rust types and external types
+(such as across a C FFI boundary). Type identity relies on deterministic 64-bit
+type hashes.</p>
 <h2 id="sharedt-and-unsafetoref--unsafetomut"><a class="header" href="#sharedt-and-unsafetoref--unsafetomut"><code>Shared&lt;T&gt;</code> and <code>UnsafeToRef</code> / <code>UnsafeToMut</code></a></h2>
-<p>A large chunk of the <code>Shared&lt;T&gt;</code> container is <code>unsafe</code>. This is a container
-which is behaviorally equivalent to <code>Rc&lt;RefCell&lt;T&gt;&gt;</code>.</p>
-<p>We have this because it merges <code>Rc</code> and <code>RefCell</code> and provides the ability to
-have <a href="https://docs.rs/rune/0/rune/runtime/struct.Shared.html#method.into_ref">“owned borrows”</a> and the ability to unsafely decompose these into a raw
-pointer and a raw guard, which is used in many implementations of
-<a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> or <a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a>.</p>
-<p><a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> and <a href="https://docs.rs/rune/0/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a> are conversion traits which are strictly
-used internally to convert values into references. Its safety is documented in
-the trait.</p>
+<p>A large part of the <code>Shared&lt;T&gt;</code> container is implemented with <code>unsafe</code>.
+Behaviorally, <code>Shared&lt;T&gt;</code> is similar to <code>Rc&lt;RefCell&lt;T&gt;&gt;</code>.</p>
+<p>Rune uses a custom container to combine reference counting with dynamic borrow
+checking, support <a href="https://docs.rs/rune/latest/rune/runtime/struct.Shared.html#method.into_ref">“owned borrows”</a>, and decompose a borrow into a raw pointer
+and guard for <a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a>.</p>
+<p><a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToRef.html"><code>UnsafeToRef</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/trait.UnsafeToMut.html"><code>UnsafeToMut</code></a> are internal conversion traits used when
+calling native functions with borrowed arguments. Their safety contracts are
+documented on the traits themselves.</p>
 
                     </main>
 

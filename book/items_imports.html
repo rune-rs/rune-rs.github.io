@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,20 +175,18 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="items-and-imports"><a class="header" href="#items-and-imports">Items and imports</a></h1>
-<p>Everything in Rune has a unique name. Every function, type, and import. This
-name is what identifies that thing, and is called its <em>item</em>. Rune performs
-compile time checks to make sure that every item we try to use actually exists.</p>
-<p>The following are examples of items in Rune:</p>
+<p>Every function, type, constant, and module in Rune has a unique path called an
+<em>item</em>. Rune checks at compile time that every item your script refers to
+actually exists.</p>
+<p>Here are two examples of items from the standard library:</p>
 <ul>
 <li><code>std::result::Result</code> (a type)</li>
 <li><code>std::iter::once</code> (a function)</li>
 </ul>
-<p>The first refers to the <code>Result</code> enum, and the second is the <code>once</code> function.
-They both live within their corresponding <code>std</code> module. <code>Result</code> is a bit
-special even, since it’s part of the <em>prelude</em>, allowing us to use it without
-importing it. But what about <code>once</code>?</p>
-<p>If we wanted to use <code>once</code> we would have to import it first with a <code>use</code>
-statement:</p>
+<p>Both live inside modules under <code>std</code>. Common items like <code>Result</code> are part of the
+<em>prelude</em> — the set of items automatically brought into scope for every script —
+so you can use them without importing them. Other items, like <code>once</code>, must be
+imported first with a <code>use</code> statement:</p>
 <pre><code class="language-rune">use std::iter::once;
 
 let it = once(0);
@@ -215,12 +213,13 @@ error: Missing item Foo::new
 Error: Failed to build rune sources (see diagnostics for details)
 </code></pre>
 <p>Every item used in a Rune program must be known at compile time. This is one of
-the static guarantees every Rune script are has to fulfill. And is one important
-point where it differs from Lua or Python.</p>
-<h1 id="modules"><a class="header" href="#modules">Modules</a></h1>
-<p>Rune has support for modules purely defined in Rune itself. This is done using
-the <code>mod</code> keyword. And the module can either be loaded from a different file
-matching the name of the module or defined directly inside of the source file.</p>
+the compile-time guarantees every Rune script must satisfy, and a key difference
+from dynamic languages like Lua or Python where missing names only fail at
+runtime.</p>
+<h2 id="modules"><a class="header" href="#modules">Modules</a></h2>
+<p>You can organize Rune code into modules using the <code>mod</code> keyword. A module can be
+defined inline inside the current file, or loaded from a separate file matching
+the module’s name.</p>
 <p>The following is an example of an <em>inline</em> module:</p>
 <pre><code class="language-rune">mod foo {
     pub fn number() {
@@ -261,15 +260,14 @@ pub fn number() {
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/items_imports/modules.rn
 3
 </code></pre>
-<h1 id="disambiguating-imports"><a class="header" href="#disambiguating-imports">Disambiguating imports</a></h1>
-<p>Normally an item would simply be used through its local name, such as
-<code>foo::number</code> above. But what happens if we need to reference a module which is
-not a direct descendent of the current one or there is some ambiguation?</p>
-<p>To this end Rune supports the following Rust keywords:</p>
+<h2 id="disambiguating-imports"><a class="header" href="#disambiguating-imports">Disambiguating imports</a></h2>
+<p>Normally you refer to an item through its local name, such as <code>foo::number</code>
+above. When you need to refer to a module outside the current one, or when two
+names could be ambiguous, Rune supports the same path keywords as Rust:</p>
 <ul>
-<li><code>self</code> - which will resolve items from the root of the <em>current</em> module.</li>
-<li><code>crate</code> - which will look up items from the entrypoint of the current project.</li>
-<li><code>super</code> - which will look up items from the <em>parent</em> of the current module.</li>
+<li><code>self</code> — resolves items starting from the <em>current</em> module.</li>
+<li><code>crate</code> — resolves items starting from the root of the current project.</li>
+<li><code>super</code> — resolves items starting from the <em>parent</em> of the current module.</li>
 </ul>
 <pre><code class="language-rune">mod first {
     pub fn number() {
@@ -292,9 +290,9 @@ dbg!(self::second::number());
 <pre><code class="language-text">$&gt; cargo run -- run scripts/book/items_imports/item_keywords.rn
 7
 </code></pre>
-<h1 id="visibility"><a class="header" href="#visibility">Visibility</a></h1>
-<p>Every item used has to be <em>visible</em> to that item. This is governed by Runes
-visibility rules, which are the following:</p>
+<h2 id="visibility"><a class="header" href="#visibility">Visibility</a></h2>
+<p>Every item you refer to must be <em>visible</em> from where you use it. Rune’s
+visibility rules work as follows:</p>
 <ul>
 <li>An item can have inherited (empty) or a specified visibility like <code>pub</code> or
 <code>pub(crate)</code>.</li>

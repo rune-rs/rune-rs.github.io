@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,45 +175,42 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="drop-order"><a class="header" href="#drop-order">Drop order</a></h1>
-<p>Rune implements the following rules when determining when a place should be
-dropped.</p>
-<p>Places are distinct from values, in that they refer to a place where a value is
-stored, not the value itself.</p>
-<p>The distinction becomes apparent when we note that the same value can be
-referenced by multiple places:</p>
-<pre><code>let a = 42;
+<p>Rune distinguishes between <em>places</em> (such as variables or fields that hold a
+reference) and <em>values</em> (the underlying data).</p>
+<p>Because non-primitive values are reference counted, multiple places can point to
+the same value:</p>
+<pre><code class="language-rune">let a = 42;
 let b = a;
 </code></pre>
-<p>Above, <code>b</code> is a distinct place that refers to the same value as <code>a</code>.</p>
-<p>There are two ways for a value to be dropped:</p>
+<p>Here, <code>b</code> is a distinct place holding a value. For reference-counted values,
+there are two ways a value can be dropped:</p>
 <ul>
-<li>All the places referencing go out of scope.</li>
+<li>All places referencing it go out of scope.</li>
 <li>The value is explicitly dropped with <code>drop(value)</code>.</li>
 </ul>
-<p>The second variant causes the value to be dropped. Using any of the places
-referencing that value after it has been dropped will cause an error.</p>
-<h4 id="variables"><a class="header" href="#variables">Variables</a></h4>
-<p>A variable declaration like this:</p>
+<p>Explicitly calling <code>drop</code> frees the value immediately. Attempting to read or
+write through any remaining place that still points to it produces a runtime
+error.</p>
+<h2 id="variables"><a class="header" href="#variables">Variables</a></h2>
+<p>A variable declaration defines a place:</p>
 <pre><code class="language-rune">let var = 42;
 </code></pre>
-<p>Defines a place called <code>var</code>.</p>
-<p>Once variables like these go out of scope, their place is dropped. However,
-dropping a place doesn’t necessarily mean the value is dropped. This only
-happens when that is the last place referencing that variable.</p>
+<p>When a variable goes out of scope, its place is dropped. The underlying value is
+only dropped if that was the last place referencing it:</p>
 <pre><code class="language-rune">let object = {
     let var = 42;
-    let object = #{ var };
+    #{ var }
 };
 
-// object can be used here and `var` is still live.
+// `object` can still be used here and `var` is still live.
 </code></pre>
-<h4 id="temporaries"><a class="header" href="#temporaries">Temporaries</a></h4>
-<p>Temporaries are constructed when evaluating any non-trivial expression, such as
-this:</p>
+<h2 id="temporaries"><a class="header" href="#temporaries">Temporaries</a></h2>
+<p>Temporary values are created when evaluating expressions such as:</p>
 <pre><code class="language-rune">let var = [42, (), "hello"];
 </code></pre>
-<p>The drop order for temporaries is not strictly defined and can be extended. But
-never beyond the block in which they are defined.</p>
+<p>The exact drop order for temporaries is not strictly specified and their
+lifetime may be extended, but never past the end of the block in which they are
+created.</p>
 
                     </main>
 

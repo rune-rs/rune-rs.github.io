@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -192,23 +192,21 @@ very cheap operation.</p>
 let context: Arc&lt;RuntimeContext&gt; = /* todo */;
 
 std::thread::spawn(move || {
-    let mut vm = Vm::new(unit, context);
+    let mut vm = Vm::new(context, unit);
     let value = vm.call(["function"], (42,))?;
     Ok(())
 });
 <span class="boring">}</span></code></pre>
 <blockquote>
-<p>Virtual machines do allocate memory. To avoide this overhead you’d have to
-employ more advanced techniques, such as storing virtual machines in a pool or
-<a href="https://doc.rust-lang.org/std/macro.thread_local.html">thread locals</a>. Once a machine has been acquired the <code>Unit</code> and
-<code>RuntimeContext</code> associated with it can be swapped out to the ones you need
-using <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.unit_mut"><code>Vm::unit_mut</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.context_mut"><code>Vm::context_mut</code></a> respectively.</p>
+<p>Virtual machines allocate stack memory when created. To avoid allocating a new
+<code>Vm</code> on every call, store virtual machines in a pool or <a href="https://doc.rust-lang.org/std/macro.thread_local.html">thread locals</a>. Once
+a machine is acquired, you can swap its <code>Unit</code> and <code>RuntimeContext</code> with
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.unit_mut"><code>Vm::unit_mut</code></a> and <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.context_mut"><code>Vm::context_mut</code></a>.</p>
 </blockquote>
-<p>Using <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.send_execute"><code>Vm::send_execute</code></a> is a way to assert that a given execution is thread
-safe. And allows you to use Rune in asynchronous multithreaded environments,
-such as Tokio. This is achieved by ensuring that all captured arguments are
-<a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>’s, which in contrast to <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>’s are guaranteed to be
-thread-safe:</p>
+<p><a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html#method.send_execute"><code>Vm::send_execute</code></a> checks that an execution is safe to send across threads,
+which lets you spawn Rune futures on multithreaded async runtimes such as Tokio.
+It does this by requiring captured arguments to be <a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>s, which —
+unlike <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>s — are thread-safe:</p>
 <pre class="playground"><code class="language-rust">use rune::alloc::prelude::*;
 use rune::sync::Arc;
 use rune::termcolor::{ColorChoice, StandardStream};
@@ -260,7 +258,7 @@ async fn main() -&gt; rune::support::Result&lt;()&gt; {
 }</code></pre>
 <h2 id="statics-across-threads"><a class="header" href="#statics-across-threads">Statics across threads</a></h2>
 <p><a href="./statics.html">Static storage</a> follows the same rule as the <a href="https://docs.rs/rune/latest/rune/runtime/struct.Vm.html"><code>Vm</code></a>: a
-<a href="https://docs.rs/rune/latest/rune/runtime/struct.Globals.html"><code>Globals</code></a> holds <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>’s, so it cannot be shared between threads. It is
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.Globals.html"><code>Globals</code></a> holds <a href="https://docs.rs/rune/latest/rune/runtime/struct.Value.html"><code>Value</code></a>s, so it cannot be shared between threads. It is
 built per machine, alongside the machine, out of the shared <a href="https://docs.rs/rune/latest/rune/runtime/struct.Unit.html"><code>Unit</code></a>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -403,11 +401,10 @@ fn main() -&gt; rune::support::Result&lt;()&gt; {
 <pre><code class="language-text">$&gt; cargo run --example statics_threads
 total: 4000
 </code></pre>
-<p>Finally <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html#method.into_sync"><code>Function::into_sync</code></a> exists to coerce a function into a
-<a href="https://docs.rs/rune/latest/rune/runtime/struct.SyncFunction.html"><code>SyncFunction</code></a>, which is a thread-safe variant of a regular <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html"><code>Function</code></a>. This
-is a fallible operation since all values which are captured in the function-type
-in case its a closure has to be coerced to <a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>. If this is not the
-case, the conversion will fail.</p>
+<p>Finally, <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html#method.into_sync"><code>Function::into_sync</code></a> converts a <a href="https://docs.rs/rune/latest/rune/runtime/struct.Function.html"><code>Function</code></a> into a
+<a href="https://docs.rs/rune/latest/rune/runtime/struct.SyncFunction.html"><code>SyncFunction</code></a>, a thread-safe variant that can be sent across threads. The
+conversion is fallible: if the function is a closure, every value it captured
+must be convertible to a <a href="https://docs.rs/rune/latest/rune/runtime/struct.ConstValue.html"><code>ConstValue</code></a>, or the conversion fails.</p>
 
                     </main>
 

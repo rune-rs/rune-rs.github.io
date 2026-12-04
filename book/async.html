@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,13 +175,12 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="asynchronous-programming"><a class="header" href="#asynchronous-programming">Asynchronous programming</a></h1>
-<p>Rune has first class support for Rust-like asynchronous programming.
-In this section we’ll be briefly covering what asynchronous programming is, and
-how it applies to Rune as a dynamic programming language.</p>
-<h2 id="what-is-it"><a class="header" href="#what-is-it">What is it?</a></h2>
-<p>Asynchronous code allows us to run multiple tasks concurrently, and work with
-the result of those tasks.</p>
-<p>A typical example would be if we want to perform multiple HTTP requests at once:</p>
+<p>Rune has built-in support for Rust-style asynchronous programming (<code>async</code>,
+<code>.await</code>, and <code>select</code>). This chapter introduces how async code works in Rune.</p>
+<h2 id="what-is-asynchronous-programming"><a class="header" href="#what-is-asynchronous-programming">What is asynchronous programming?</a></h2>
+<p>Asynchronous code lets a program make progress on multiple waiting tasks
+concurrently — for example, sending two HTTP requests at the same time instead
+of waiting for the first to finish before starting the second:</p>
 <pre><code class="language-rune">let a = http::get("https://google.com");
 let b = http::get("https://amazon.com");
 
@@ -206,10 +205,10 @@ loop {
 <p>In the above code we send two requests <em>concurrently</em>. They are both processed
 at the same time and we collect the result.</p>
 <h2 id="select-blocks"><a class="header" href="#select-blocks"><code>select</code> blocks</a></h2>
-<p>A fundamental construct of async programming in Rune is the <code>select</code> block.
-It enables us to wait on a set of futures at the same time.</p>
-<p>A simple example of this is if we were to implement a simple request with a
-timeout:</p>
+<p>A <code>select</code> block waits on several <em>futures</em> (values representing asynchronous
+work that will finish later) at the same time and runs the branch for whichever
+completes first.</p>
+<p>For example, here is an HTTP request paired with a timeout:</p>
 <pre><code class="language-rune">struct Timeout;
 
 async fn request(timeout) {
@@ -237,16 +236,14 @@ if let Err(Timeout) = request(4000).await {
 200 OK
 Request timed out!
 </code></pre>
-<p>But wait, this is taking three seconds. We’re not running the requests
-concurrently any longer!</p>
-<p>Well, while the request and the <em>timeout</em> is run concurrently, the <code>request</code>
-function is run one at-a-time.</p>
-<p>To fix this we need two new things: <code>async</code> functions and <code>.await</code>.</p>
+<p>Notice, though, that this takes three seconds: while each request races its own
+timeout concurrently, the <code>request</code> function itself runs one request at a time.</p>
+<p>To run both requests concurrently, we need <code>async</code> functions and <code>.await</code>.</p>
 <h2 id="async-functions"><a class="header" href="#async-functions"><code>async</code> functions</a></h2>
-<p><code>async</code> functions are just like regular functions, except that when called they
-produce a <code>Future</code>.</p>
-<p>In order to get the result of this <code>Future</code> it must be <code>.await</code>ed. And <code>.await</code>
-is only permitted inside of <code>async</code> functions and closures.</p>
+<p>An <code>async</code> function behaves like a regular function except that calling it
+returns a <code>Future</code> instead of running immediately to completion.</p>
+<p>To get the result of a <code>Future</code>, call <code>.await</code> on it. <code>.await</code> is only allowed
+inside <code>async</code> functions, <code>async</code> closures, and <code>async</code> blocks:</p>
 <pre><code class="language-rune">use std::future;
 
 struct Timeout;

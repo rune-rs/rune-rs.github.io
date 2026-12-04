@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-aaf36cf6.js";
+            window.path_to_searchindex_js = "searchindex-290b0e3a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a69820bc.js"></script>
@@ -175,11 +175,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="pattern-matching"><a class="header" href="#pattern-matching">Pattern matching</a></h1>
-<p>In this section we will be discussing <em>Pattern Matching</em>.</p>
-<p>Pattern matching is a flexible mechanism that allows for validating the
-structure and type of the argument, while also destructuring it to give easy
-access to what you need.</p>
-<p>Below are some examples of its common uses to match on branch conditions:</p>
+<p>Pattern matching checks a value’s type and structure in one step, and can
+<em>destructure</em> it — pulling inner fields or elements straight into local
+variables.</p>
+<p>Here is a <code>match</code> expression handling several different types and shapes:</p>
 <pre><code class="language-rune">fn match_input(n) {
     match n {
         1 =&gt; println!("The number one."),
@@ -205,40 +204,37 @@ Something else. Can I go eat now?
 </code></pre>
 <p>We will be covering each of these variants in detail in the coming sections.</p>
 <h2 id="patterns"><a class="header" href="#patterns">Patterns</a></h2>
-<p>Things that can be matched over are called <em>patterns</em>, and there’s a fairly
-large number of them. In this section we’ll try to document the most common
-ones.</p>
-<p>Patterns that can be matched over are the following:</p>
+<p>The shapes you match against are called <em>patterns</em>. Here are the most common
+kinds:</p>
 <ul>
-<li>A unit, simply <code>()</code>.</li>
-<li>A boolean value, like <code>true</code> or <code>false</code>.</li>
-<li>A byte, like <code>b'a'</code> or <code>b'\x10'</code>.</li>
-<li>A character, like <code>'a'</code> or <code>'あ'</code>.</li>
-<li>An integer, like <code>42</code>.</li>
-<li>A string, like <code>"Steven Universe"</code>.</li>
-<li>A vector, like the numbers <code>[1, _, ..]</code>, or simply the empty vector <code>[]</code>. The
-values in the vectors are patterns themselves.</li>
-<li>A tuple, like <code>("Steven Universe", _, 42)</code>. The values in the tuple are
-patterns themselves.</li>
-<li>An object, like the numbers <code>{"name": "Steven Universe", "age": _}</code>, or the
-empty <code>{}</code>. The values in the object are patterns themselves.</li>
+<li>A unit: <code>()</code>.</li>
+<li>A boolean: <code>true</code> or <code>false</code>.</li>
+<li>A byte: <code>b'a'</code> or <code>b'\x10'</code>.</li>
+<li>A character: <code>'a'</code> or <code>'あ'</code>.</li>
+<li>An integer: <code>42</code>.</li>
+<li>A string: <code>"Steven Universe"</code>.</li>
+<li>A vector: <code>[1, _, ..]</code>, or the empty vector <code>[]</code>. Each element is itself a
+pattern.</li>
+<li>A tuple: <code>("Steven Universe", _, 42)</code>. Each element is itself a pattern.</li>
+<li>An object: <code>#{"name": "Steven Universe", "age": _}</code>, or the empty object
+<code>#{}</code>. Each field value is itself a pattern.</li>
 </ul>
-<p>Structs can be matched over by prefixing the match with their name:</p>
+<p>Structs can be matched by prefixing the pattern with the struct’s name:</p>
 <ul>
 <li>A unit struct: <code>Foo</code>.</li>
 <li>A tuple struct: <code>Foo(1, _)</code>.</li>
-<li>An object struct: <code>Foo { bar: 1, .. }</code>.</li>
+<li>A named-field struct: <code>Foo { bar: 1, .. }</code>.</li>
 </ul>
-<p>Similarly, variants in an enum can be matched over as well in the same way:</p>
+<p>Enum variants work the same way:</p>
 <ul>
 <li>A unit variant: <code>Foo::Variant</code>.</li>
 <li>A tuple variant: <code>Foo::Variant(1, _)</code>.</li>
-<li>An object variant: <code>Foo::Variant { bar: 1, .. }</code>.</li>
+<li>A named-field variant: <code>Foo::Variant { bar: 1, .. }</code>.</li>
 </ul>
-<p>Patterns can be almost <em>any</em> combination of the above. Even <code>{"items": ["Sword", "Bow", "Axe"]}</code> is a pattern that can be matched over.</p>
-<p>Anything that qualifies as a collection can have <code>..</code> as a suffix to match the
-case that there are extra fields or values which are not covered in the pattern.
-This is called a <em>rest pattern</em>.</p>
+<p>Patterns compose freely — for example, <code>#{"items": ["Sword", "Bow", "Axe"]}</code>
+matches an object whose <code>"items"</code> field is that three-element vector.</p>
+<p>Collection and struct patterns can end with <code>..</code> (a <em>rest pattern</em>) to match
+even when additional elements or fields are present:</p>
 <pre><code class="language-rune">let value = #{ a: 0, b: 1 };
 
 let matched = match value {
@@ -285,9 +281,9 @@ Second item in vector is 2.
 </code></pre>
 <p>Here are some more examples:</p>
 <ul>
-<li><code>[_, a, b]</code> which will ignore the first value in the vector, but then bind the
-second and third as <code>a</code> and <code>b</code>.</li>
-<li><code>{"name": name}</code> will bind the value <code>name</code> out of the specified object.</li>
+<li><code>[_, a, b]</code> ignores the first element of the vector and binds the second and
+third to <code>a</code> and <code>b</code>.</li>
+<li><code>#{"name": name}</code> binds the <code>"name"</code> field of an object to <code>name</code>.</li>
 </ul>
 <pre><code class="language-rune">fn describe_car(car) {
     match car {
