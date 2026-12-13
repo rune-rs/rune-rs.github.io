@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Block-aware edit scripts for line diffs."><title>similar::edit_script - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="similar" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (cb1dc3302 2026-12-11)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-419f3a3f.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module edit_script</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../similar/index.html">similar</a><span class="version">3.3.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module edit_<wbr>script</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#algorithm" title="Algorithm">Algorithm</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate similar</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">similar</a></div><h1>Module <span>edit_<wbr>script</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/similar/edit_script/mod.rs.html#1-1679">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Block-aware edit scripts for line diffs.</p>
+<p>A regular line diff only knows two kinds of edits: lines are deleted or
+inserted.  When code is moved, copied, re-indented or a line is reflowed
+into several lines, this produces large and hard to read hunks.  An
+<a href="struct.EditScript.html" title="struct similar::edit_script::EditScript"><code>EditScript</code></a> takes a line <a href="../struct.TextDiff.html" title="struct similar::TextDiff"><code>TextDiff</code></a> and explains its changes with a
+richer vocabulary of <a href="enum.EditAction.html" title="enum similar::edit_script::EditAction"><code>EditAction</code></a>s:</p>
+<ul>
+<li>lines that were <a href="enum.EditAction.html#variant.Delete" title="variant similar::edit_script::EditAction::Delete">deleted</a> or
+<a href="enum.EditAction.html#variant.Insert" title="variant similar::edit_script::EditAction::Insert">inserted</a>,</li>
+<li>lines that were <a href="enum.EditAction.html#variant.Update" title="variant similar::edit_script::EditAction::Update">updated</a> in place,</li>
+<li>a line that was <a href="enum.EditAction.html#variant.Split" title="variant similar::edit_script::EditAction::Split">split</a> into several lines or
+several lines that were <a href="enum.EditAction.html#variant.Merge" title="variant similar::edit_script::EditAction::Merge">merged</a> into one,</li>
+<li>blocks of lines that were <a href="enum.EditAction.html#variant.Move" title="variant similar::edit_script::EditAction::Move">moved</a> (optionally to a
+different indentation level) or <a href="enum.EditAction.html#variant.Copy" title="variant similar::edit_script::EditAction::Copy">copied</a>.</li>
+</ul>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>similar::{EditAction, EditScript};
+
+<span class="kw">let </span>old = <span class="string">"\
+def helper():
+    work()
+    more_work()
+
+def main():
+    run()
+"</span>;
+<span class="kw">let </span>new = <span class="string">"\
+def main():
+    run()
+
+def helper():
+    work()
+    more_work()
+"</span>;
+<span class="kw">let </span>script = EditScript::from_lines(old, new);
+<span class="macro">assert!</span>(script.iter().any(|action| <span class="macro">matches!</span>(
+    action,
+    EditAction::Move { len: <span class="number">2</span>, indent: <span class="number">0</span>, .. }
+)));
+<span class="kw">for </span>action <span class="kw">in </span>script.iter() {
+    <span class="macro">println!</span>(<span class="string">"{action}"</span>);
+}</code></pre></div><h2 id="algorithm"><a class="doc-anchor" href="#algorithm">§</a>Algorithm</h2>
+<p>The analysis follows the approach described in “BDiff: Block-aware and
+Accurate Text-based Code Differencing” by Lu Yao et al.
+(<a href="https://arxiv.org/abs/2510.21094">arXiv:2510.21094</a>).  It was
+implemented from the description in the paper:</p>
+<ol>
+<li>The deleted and inserted lines come from the underlying <a href="../struct.TextDiff.html" title="struct similar::TextDiff"><code>TextDiff</code></a>.
+Within every hunk, lines that were split or merged without any other
+change are identified first.</li>
+<li>Within every hunk, deleted and inserted lines are paired up as line
+updates if their combined content and context similarity is high
+enough.  Pairs that cross each other are removed, starting with the
+pair with the most crossings.</li>
+<li>Runs of deleted lines are compared with runs of inserted lines
+anywhere in the file to find moved blocks, and all lines of the old
+text are compared with runs of inserted lines to find copied blocks.
+The lines of a block keep their relative indentation, matched lines
+may differ slightly (these are reported as updates within the block).</li>
+<li>The candidates conflict with each other.  They are resolved by
+repeatedly computing a minimum cost bipartite matching (Kuhn-Munkres)
+between the old and new sides of the candidates, where overlapping
+sides are merged into one vertex.  Parts of unselected candidates that
+no longer conflict are considered again in the next round.</li>
+</ol>
+<p>Some details are not fully specified in the paper or did not work well
+and differ here:</p>
+<ul>
+<li>The matching maximizes the number of lines explained by the selected
+candidates and uses the paper’s weights (which prefer few edits per
+line, similar context and short distances) as a penalty.  A plain
+minimum weight matching prefers several weak candidates over one good
+block.</li>
+<li>Line updates also need a content similarity of at least 0.4, otherwise
+unrelated lines with identical surroundings are reported as updates.</li>
+<li>Candidate blocks are seeded by lines that are equal after removing
+indentation.  The minimum block size only counts such identical lines,
+changed lines may only appear between them and may not outnumber them.
+Without this, blocks of structurally similar but unrelated code were
+reported as copies.</li>
+<li>The distance between blocks is normalized by the length of the diff.</li>
+<li>To bound the running time, very large hunks only compare lines near
+the same relative position, the number of inexact line comparisons
+while growing blocks is limited, and very large conflict groups (or
+whatever is left after 32 matching rounds) are resolved greedily.</li>
+</ul>
+<p>The result depends on the underlying diff.  The paper found
+<a href="../enum.Algorithm.html#variant.Histogram" title="variant similar::Algorithm::Histogram"><code>Algorithm::Histogram</code></a> to work best, which
+is what <a href="struct.EditScript.html#method.from_lines" title="associated function similar::edit_script::EditScript::from_lines"><code>EditScript::from_lines</code></a> uses.</p>
+<p>Requires the <code>text</code> feature.</p>
+</div></details><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.EditScript.html" title="struct similar::edit_script::EditScript">Edit<wbr>Script</a></dt><dd>A block-aware edit script for a line diff.</dd><dt><a class="struct" href="struct.EditScriptConfig.html" title="struct similar::edit_script::EditScriptConfig">Edit<wbr>Script<wbr>Config</a></dt><dd>Configures how an <a href="struct.EditScript.html" title="struct similar::edit_script::EditScript"><code>EditScript</code></a> is computed.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.EditAction.html" title="enum similar::edit_script::EditAction">Edit<wbr>Action</a></dt><dd>A single action in an <a href="struct.EditScript.html" title="struct similar::edit_script::EditScript"><code>EditScript</code></a>.</dd></dl></section></div></main></body></html>

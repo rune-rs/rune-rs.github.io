@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["EditAction"],"struct":["EditScript","EditScriptConfig"]};

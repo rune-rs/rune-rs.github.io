@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Component","FromPathErrorKind"],"struct":["Components","Display","FromPathError","Iter","RelativePath","RelativePathBuf","RelativeToError","StripPrefixError"],"trait":["PathExt"]};
+window.SIDEBAR_ITEMS = {"enum":["Component","FromPathErrorKind"],"struct":["Ancestors","Components","Display","FromPathError","Iter","RelativePath","RelativePathBuf","RelativeToError","StripPrefixError"],"trait":["PathExt"]};

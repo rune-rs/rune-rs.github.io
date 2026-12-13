@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["diff","diff_deadline","diff_slices","diff_slices_deadline"],"mod":["histogram","hunt","lcs","myers","patience"],"struct":["CachedLookup","Capture","Compact","IdentifyDistinct","NoFinishHook","Replace"],"trait":["DiffHook"]};
+window.SIDEBAR_ITEMS = {"fn":["diff","diff_anchored","diff_anchored_deadline","diff_deadline","diff_slices","diff_slices_deadline"],"mod":["histogram","hunt","lcs","myers","patience"],"struct":["CachedLookup","Capture","Compact","IdentifyDistinct","NoFinishHook","Replace"],"trait":["DiffHook"]};
