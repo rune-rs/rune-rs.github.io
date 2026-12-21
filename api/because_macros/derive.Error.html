@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Derive the error struct itself. See the crate documentation and manual for a walkthrough."><title>Error in because_macros - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="because_macros" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (47a8f579a 2026-12-20)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc derive"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Error</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../because_macros/index.html">because_<wbr>macros</a><span class="version">0.2.3</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Error</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li><li><a href="#errors-with-a-message-of-their-own" title="Errors with a message of their own">Errors with a message of their own</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate because_<wbr>macros</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">because_macros</a></div><h1>Derive Macro <span class="derive">Error</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/because_macros/lib.rs.html#450-452">Source</a> </span></div><pre class="rust item-decl"><code>#[derive(Error)]
+{
+    <span class="comment">// Attributes available to this derive:</span>
+    #[error]
+    #[message]
+    #[source]
+}
+</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Derive the error struct itself. See the <a href="https://docs.rs/because">crate documentation</a> and
+<a href="https://udoprog.github.io/because/#/manual/errors">manual</a> for a walkthrough.</p>
+<p>Apply this to a struct with named fields, or see <a href="#errors-with-a-message-of-their-own">below</a> for an enum or a
+struct with a message of its own:</p>
+<ul>
+<li><code>message</code> holds what you were doing — any type implementing <code>Display</code>,
+usually deriving <a href="derive.Message.html" title="derive because_macros::Message"><code>Message</code></a>. Mark it with <code>#[error(boxed)]</code> to store it as
+<code>Box&lt;Message&gt;</code>.</li>
+<li><code>source</code> holds the optional cause as <code>Option&lt;Source&gt;</code> or
+<code>Option&lt;Box&lt;Source&gt;&gt;</code>, where <code>Source</code> derives <a href="derive.Source.html" title="derive because_macros::Source"><code>Source</code></a>. Omit it for
+errors that never wrap another error.</li>
+<li>Any extra fields are filled in with <a href="https://doc.rust-lang.org/core/default/trait.Default.html#tymethod.default"><code>Default::default()</code></a>.</li>
+</ul>
+<p>If you want different field names, mark them with <code>#[message]</code> and
+<code>#[source]</code>. Each attribute takes no arguments and can appear at most once.</p>
+<p><code>#[error(boxed)]</code> only changes how the message is stored: <code>From</code> and
+<a href="https://docs.rs/because/latest/because/trait.Context.html"><code>Context</code></a> still take the message itself, never the box. The type has to be
+written out as <code>Box&lt;Message&gt;</code>, since this is where the derive finds the
+message. A box without the attribute is an error.</p>
+<p>Generic parameters, <code>where</code> clauses, and field default values are not
+supported.</p>
+<p>The derive implements <code>Display</code>, <code>Debug</code>, <a href="https://doc.rust-lang.org/core/error/trait.Error.html"><code>core::error::Error</code></a>, and
+<code>From&lt;Message&gt;</code>, and wires <code>Message</code> up to <a href="https://docs.rs/because/latest/because/trait.Context.html"><code>Context</code></a>. Because the message
+type determines which error <code>.context()</code> returns, a message type can belong
+to at most one error struct.</p>
+<p><code>{}</code> displays only the message. <code>{:#}</code> displays the message and then every
+cause, separated by <code>: </code>, like <code>anyhow</code> does. Each of them is formatted with
+<code>{}</code>.</p>
+<p><code>{:?}</code> is a report, which is what <code>.unwrap()</code>, <code>.expect()</code> and returning an
+error from <code>main</code> print. It’s laid out like <code>anyhow</code> does: the message as it
+is displayed, then if there is a source, a blank line, <code>Caused by:</code>, and
+every cause formatted with <code>{}</code> on a line of its own, indented by four
+spaces. More than one cause are numbered from <code>0</code>. <code>{:#?}</code> formats the
+struct and its fields instead, with the message quoted as a string.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>The fields are found by their names:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+<span class="kw">use </span>std::num::ParseIntError;
+
+<span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Source&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+</span><span class="kw">enum </span>Message {
+    <span class="attr">#[message(<span class="string">"Parsing port"</span>)]
+    </span>ParsingPort,
+}
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Source {
+    ParseInt(ParseIntError),
+}
+
+<span class="kw">fn </span>port(string: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;u16, Error&gt; {
+    string.parse().context(Message::ParsingPort)
+}
+
+<span class="macro">assert_eq!</span>(port(<span class="string">"80"</span>).unwrap(), <span class="number">80</span>);
+
+<span class="kw">let </span>error = port(<span class="string">"http"</span>).unwrap_err();
+<span class="macro">assert_eq!</span>(error.to_string(), <span class="string">"Parsing port"</span>);
+<span class="macro">assert_eq!</span>(error.source().unwrap().to_string(), <span class="string">"invalid digit found in string"</span>);</code></pre></div>
+<p>The causes are displayed with <code>{:#}</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>error = <span class="string">"http"</span>.parse::&lt;u16&gt;().context(Message).unwrap_err();
+<span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{error}"</span>), <span class="string">"Parsing port"</span>);
+<span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{error:#}"</span>), <span class="string">"Parsing port: invalid digit found in string"</span>);
+
+<span class="kw">let </span>error = Error::from(Message);
+<span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{error:#}"</span>), <span class="string">"Parsing port"</span>);</code></pre></div>
+<p><code>{:?}</code> reports the message and its causes on lines of their own, and
+<code>{:#?}</code> shows the fields:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>error = <span class="string">"http"</span>.parse::&lt;u16&gt;().context(Message).unwrap_err();
+
+<span class="macro">assert_eq!</span>(
+    <span class="macro">format!</span>(<span class="string">"{error:?}"</span>),
+    <span class="string">"Parsing port
+
+Caused by:
+    invalid digit found in string"
+</span>);
+
+<span class="macro">assert_eq!</span>(
+    <span class="macro">format!</span>(<span class="string">"{error:#?}"</span>),
+    <span class="string">r#"Error {
+    message: "Parsing port",
+    source: Some(
+        ParseInt(
+            ParseIntError {
+                kind: InvalidDigit,
+            },
+        ),
+    ),
+}"#
+</span>);</code></pre></div>
+<p>With more than one cause, they are numbered:</p>
+<div class="example-wrap"><pre class="language-text"><code>Starting server
+
+Caused by:
+    0: Reading config.toml
+    1: No such file or directory (os error 2)</code></pre></div>
+<p>Boxing the source keeps the error small, and requires the <code>alloc</code> feature.
+Nothing else changes:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Box&lt;Source&gt;&gt;,
+}
+
+<span class="kw">let </span>error = <span class="string">"http"</span>.parse::&lt;u16&gt;().context(Message).unwrap_err();
+<span class="macro">assert!</span>(error.source().unwrap().is::&lt;ParseIntError&gt;());</code></pre></div>
+<p>An error is at least as large as the largest variant of its message. If that
+is too much, which clippy reports as <a href="https://rust-lang.github.io/rust-clippy/stable/index.html#result_large_err"><code>result_large_err</code></a>, then the message can
+be boxed too. It’s marked with <code>#[error(boxed)]</code>, and is still used without the
+box:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    <span class="attr">#[error(boxed)]
+    </span>message: Box&lt;Message&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+</span><span class="kw">enum </span>Message {
+    <span class="attr">#[message(<span class="string">"Missing {0}"</span>)]
+    </span>Missing(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str),
+    <span class="attr">#[message(<span class="string">"Copying {from} to {to} as {user}"</span>)]
+    </span>Copying { from: String, to: String, user: String },
+}
+
+<span class="macro">assert!</span>(size_of::&lt;Error&gt;() &lt; size_of::&lt;Message&gt;());
+
+<span class="kw">let </span>error = <span class="prelude-val">None</span>::&lt;u32&gt;.context(Message::Missing(<span class="string">"port"</span>)).unwrap_err();
+<span class="macro">assert_eq!</span>(error.to_string(), <span class="string">"Missing port"</span>);
+<span class="macro">assert!</span>(<span class="macro">matches!</span>(<span class="kw-2">*</span>error.message, Message::Missing(<span class="string">"port"</span>)));
+
+<span class="kw">let </span>error = Error::from(Message::Copying {
+    from: String::from(<span class="string">"a"</span>),
+    to: String::from(<span class="string">"b"</span>),
+    user: String::from(<span class="string">"root"</span>),
+});
+<span class="macro">assert_eq!</span>(error.to_string(), <span class="string">"Copying a to b as root"</span>);</code></pre></div>
+<p>It can’t be left out:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Box&lt;Message&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Failed"</span>)]
+</span><span class="kw">struct </span>Message;</code></pre></div>
+<p>Fields with other names are marked, and the remaining ones get their default
+value:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+<span class="kw">use </span>std::str::Utf8Error;
+
+<span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    <span class="attr">#[message]
+    </span>operation: Operation,
+    <span class="attr">#[source]
+    </span>cause: <span class="prelude-ty">Option</span>&lt;Cause&gt;,
+    retries: u32,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Decoding name"</span>)]
+</span><span class="kw">struct </span>Operation;
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Cause {
+    Utf8(Utf8Error),
+}
+
+<span class="kw">let </span><span class="kw-2">mut </span>error = std::str::from_utf8(<span class="string">b"\xff"</span>).context(Operation).unwrap_err();
+<span class="macro">assert_eq!</span>(error.to_string(), <span class="string">"Decoding name"</span>);
+<span class="macro">assert!</span>(error.source().unwrap().is::&lt;Utf8Error&gt;());
+<span class="macro">assert_eq!</span>(error.retries, <span class="number">0</span>);
+
+error.retries += <span class="number">1</span>;
+<span class="macro">assert_eq!</span>(error.retries, <span class="number">1</span>);</code></pre></div>
+<p>An error without a source is built from its message, using either <code>From</code> or
+<code>?</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Not a multiple of four"</span>)]
+</span><span class="kw">struct </span>Message;
+
+<span class="kw">fn </span>check(len: usize) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+    <span class="kw">if </span>len % <span class="number">4 </span>!= <span class="number">0 </span>{
+        <span class="prelude-val">Err</span>(Message)<span class="question-mark">?</span>;
+    }
+
+    <span class="prelude-val">Ok</span>(())
+}
+
+<span class="macro">assert!</span>(check(<span class="number">8</span>).is_ok());
+
+<span class="kw">let </span>error = check(<span class="number">7</span>).unwrap_err();
+<span class="macro">assert_eq!</span>(error.to_string(), <span class="string">"Not a multiple of four"</span>);
+<span class="macro">assert!</span>(error.source().is_none());
+
+<span class="macro">assert_eq!</span>(Error::from(Message).to_string(), <span class="string">"Not a multiple of four"</span>);</code></pre></div><h2 id="errors-with-a-message-of-their-own"><a class="doc-anchor" href="#errors-with-a-message-of-their-own">§</a>Errors with a message of their own</h2>
+<p>An enum with <code>#[message("...")]</code> on every variant, or a struct with one on
+itself, is an error which is its own message. It’s for errors that callers
+<code>match</code> on and that have nothing underneath them. The messages are written as
+for <a href="derive.Message.html" title="derive because_macros::Message"><code>Message</code></a> (where thiserror has <code>#[error("...")]</code>), and there is no
+source, so <code>source()</code> always returns <code>None</code>.</p>
+<p>The derive implements <code>Display</code>, <code>Debug</code> and <a href="https://doc.rust-lang.org/core/error/trait.Error.html"><code>core::error::Error</code></a>, so
+<code>Debug</code> isn’t derived as well. <code>{}</code>, <code>{:#}</code> and <code>{:?}</code> display the message,
+and <code>{:#?}</code> shows the variant and its fields:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+
+<span class="attr">#[derive(PartialEq, because::Error)]
+</span><span class="kw">enum </span>Invalid {
+    <span class="attr">#[message(<span class="string">"Must be at least {min} characters"</span>)]
+    </span>TooShort { min: usize },
+    <span class="attr">#[message(<span class="string">"An email is required"</span>)]
+    </span>EmailRequired,
+}
+
+<span class="kw">fn </span>validate(password: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(), Invalid&gt; {
+    <span class="kw">if </span>password.len() &lt; <span class="number">8 </span>{
+        <span class="kw">return </span><span class="prelude-val">Err</span>(Invalid::TooShort { min: <span class="number">8 </span>});
+    }
+
+    <span class="prelude-val">Ok</span>(())
+}
+
+<span class="kw">let </span>error = validate(<span class="string">"short"</span>).unwrap_err();
+<span class="macro">assert!</span>(error == Invalid::TooShort { min: <span class="number">8 </span>});
+<span class="macro">assert_eq!</span>(error.to_string(), <span class="string">"Must be at least 8 characters"</span>);
+<span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{error:?}"</span>), <span class="string">"Must be at least 8 characters"</span>);
+<span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{error:#?}"</span>), <span class="string">"TooShort {\n    min: 8,\n}"</span>);
+<span class="macro">assert!</span>(error.source().is_none());
+
+<span class="macro">assert_eq!</span>(Invalid::EmailRequired.to_string(), <span class="string">"An email is required"</span>);</code></pre></div>
+<p>Such an error can be the source of another one:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+#[message(<span class="string">"Timed out after {seconds}s"</span>)]
+</span><span class="kw">struct </span>TimedOut {
+    seconds: u64,
+}
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Source&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Connecting"</span>)]
+</span><span class="kw">struct </span>Message;
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Source {
+    TimedOut(TimedOut),
+}
+
+<span class="kw">let </span>error = <span class="prelude-val">Err</span>::&lt;(), <span class="kw">_</span>&gt;(TimedOut { seconds: <span class="number">3 </span>}).context(Message).unwrap_err();
+<span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{error:#}"</span>), <span class="string">"Connecting: Timed out after 3s"</span>);</code></pre></div>
+<p>It has no source, so <code>#[source]</code> or a field called <code>source</code> is an error. So
+is a field called <code>message</code> in a struct with a message of its own:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(because::Error)]
+</span><span class="kw">enum </span>Error {
+    <span class="attr">#[message(<span class="string">"Reading config"</span>)]
+    </span>Reading { source: std::io::Error },
+}</code></pre></div>
+<p>It isn’t a message, so it can’t be given to <a href="https://docs.rs/because/latest/because/trait.Context.html"><code>Context</code></a>:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+#[message(<span class="string">"Closed"</span>)]
+</span><span class="kw">struct </span>Closed;
+
+<span class="kw">let _ </span>= <span class="prelude-val">None</span>::&lt;u32&gt;.context(Closed);</code></pre></div></div></details></section></div></main></body></html>

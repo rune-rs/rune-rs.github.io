@@ -1,0 +1,246 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Derive the underlying causes an error can wrap. See the crate documentation and manual for a walkthrough."><title>Source in because - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="because" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (47a8f579a 2026-12-20)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc derive"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Source</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../because/index.html">because</a><span class="version">0.2.3</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Source</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate because</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">because</a></div><h1>Derive Macro <span class="derive">Source</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/because_macros/lib.rs.html#901">Source</a> </span></div><pre class="rust item-decl"><code>#[derive(Source)]
+{
+    <span class="comment">// Attributes available to this derive:</span>
+    #[source]
+}
+</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Derive the underlying causes an error can wrap. See the <a href="https://docs.rs/because">crate
+documentation</a> and
+<a href="https://udoprog.github.io/because/#/manual/sources">manual</a> for a
+walkthrough.</p>
+<p>Apply this to an enum where every variant has a single unnamed field. The
+derive implements <code>From&lt;T&gt;</code> for each variant so <code>.context(...)</code> can convert
+errors into your <code>Source</code> automatically.</p>
+<p>By default, each wrapped type must implement <a href="https://doc.rust-lang.org/core/error/trait.Error.html"><code>core::error::Error</code></a>, or be a
+<code>Box&lt;dyn Error&gt;</code> (also with <code>+ Send</code> or <code>+ Send + Sync</code>). You can customize a
+variant with <code>#[source(...)]</code>:</p>
+<ul>
+<li><code>#[source(debug)]</code> reports the value via <code>Debug</code>.</li>
+<li><code>#[source(display)]</code> reports the value via <code>Display</code>.</li>
+<li><code>#[source(deref)]</code> reports the error the value dereferences to, which is
+<code>dyn Error</code>, also with <code>+ Send</code> or <code>+ Send + Sync</code>. This is for types like
+<code>anyhow::Error</code> and <code>eyre::Report</code>, which don’t implement <code>Error</code>
+themselves.</li>
+<li><code>#[source(no_from)]</code> skips generating <code>From</code>, allowing multiple variants
+with the same inner type.</li>
+</ul>
+<p><code>no_from</code> can be combined with <code>debug</code>, <code>display</code> or <code>deref</code> in one attribute
+(<code>#[source(debug, no_from)]</code>) or across separate attributes. Only one of
+<code>debug</code>, <code>display</code> and <code>deref</code> can be used, and each option can appear at
+most once per variant.</p>
+<p>A type written as a qualified path which is resolved by an <code>impl</code> in another
+crate, such as <code>&lt;u8 as core::str::FromStr&gt;::Err</code>, fails with E0119, a
+conflict with <code>impl&lt;T&gt; From&lt;T&gt; for T</code>. The compiler doesn’t look through the
+path when it checks for overlapping implementations. Name the type directly
+instead (<a href="https://doc.rust-lang.org/core/num/struct.ParseIntError.html"><code>ParseIntError</code></a> here), adding the crate which defines it as a
+dependency if needed.</p>
+<p>Generic parameters and <code>where</code> clauses are not supported.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>The cause is returned by <a href="https://doc.rust-lang.org/core/error/trait.Error.html#method.source"><code>Error::source</code></a>, and can be downcast to its
+original type:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+<span class="kw">use </span>std::num::{IntErrorKind, ParseFloatError, ParseIntError};
+
+<span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Source&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+</span><span class="kw">enum </span>Message {
+    <span class="attr">#[message(<span class="string">"Parsing width"</span>)]
+    </span>Width,
+    <span class="attr">#[message(<span class="string">"Parsing scale"</span>)]
+    </span>Scale,
+}
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Source {
+    ParseInt(ParseIntError),
+    ParseFloat(ParseFloatError),
+}
+
+<span class="kw">fn </span>parse(width: <span class="kw-2">&amp;</span>str, scale: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(u8, f32), Error&gt; {
+    <span class="kw">let </span>width = width.parse().context(Message::Width)<span class="question-mark">?</span>;
+    <span class="kw">let </span>scale = scale.parse().context(Message::Scale)<span class="question-mark">?</span>;
+    <span class="prelude-val">Ok</span>((width, scale))
+}
+
+<span class="macro">assert_eq!</span>(parse(<span class="string">"10"</span>, <span class="string">"1.5"</span>).unwrap(), (<span class="number">10</span>, <span class="number">1.5</span>));
+
+<span class="kw">let </span>error = parse(<span class="string">"256"</span>, <span class="string">"1.5"</span>).unwrap_err();
+<span class="kw">let </span>source = error.source().unwrap();
+<span class="kw">let </span>source = source.downcast_ref::&lt;ParseIntError&gt;().unwrap();
+<span class="macro">assert_eq!</span>(source.kind(), <span class="kw-2">&amp;</span>IntErrorKind::PosOverflow);
+
+<span class="kw">let </span>error = parse(<span class="string">"10"</span>, <span class="string">"big"</span>).unwrap_err();
+<span class="macro">assert!</span>(error.source().unwrap().is::&lt;ParseFloatError&gt;());</code></pre></div>
+<p>A boxed <code>dyn Error</code>, such as one supplied by a caller, is a source as it is.
+<a href="https://doc.rust-lang.org/core/error/trait.Error.html#method.source"><code>Error::source</code></a> returns the boxed error, so it can still be downcast and
+its own causes are kept:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+<span class="kw">use </span>std::num::ParseIntError;
+
+<span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Source&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Loading key"</span>)]
+</span><span class="kw">struct </span>Message;
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Source {
+    Other(Box&lt;<span class="kw">dyn </span>std::error::Error + Send + Sync&gt;),
+}
+
+<span class="kw">fn </span>load() -&gt; <span class="prelude-ty">Result</span>&lt;u32, Box&lt;<span class="kw">dyn </span>std::error::Error + Send + Sync&gt;&gt; {
+    <span class="prelude-val">Ok</span>(<span class="string">"x"</span>.parse::&lt;u32&gt;()<span class="question-mark">?</span>)
+}
+
+<span class="kw">let </span>error = load().context(Message).unwrap_err();
+<span class="macro">assert!</span>(error.source().unwrap().is::&lt;ParseIntError&gt;());
+<span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{error:#}"</span>), <span class="string">"Loading key: invalid digit found in string"</span>);</code></pre></div>
+<p>Causes which don’t implement <a href="https://doc.rust-lang.org/core/error/trait.Error.html"><code>core::error::Error</code></a> use <code>debug</code> or <code>display</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+
+<span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Source&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Calling device"</span>)]
+</span><span class="kw">struct </span>Message;
+
+<span class="attr">#[derive(Debug)]
+</span><span class="kw">struct </span>Code(u32);
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Source {
+    <span class="attr">#[source(debug)]
+    </span>Code(Code),
+    <span class="attr">#[source(display)]
+    </span>Text(String),
+}
+
+<span class="kw">let </span>error = <span class="prelude-val">Err</span>::&lt;(), <span class="kw">_</span>&gt;(Code(<span class="number">42</span>)).context(Message).unwrap_err();
+<span class="macro">assert_eq!</span>(error.source().unwrap().to_string(), <span class="string">"Code(42)"</span>);
+
+<span class="kw">let </span>text = String::from(<span class="string">"device is busy"</span>);
+<span class="kw">let </span>error = <span class="prelude-val">Err</span>::&lt;(), <span class="kw">_</span>&gt;(text).context(Message).unwrap_err();
+<span class="macro">assert_eq!</span>(error.source().unwrap().to_string(), <span class="string">"device is busy"</span>);</code></pre></div>
+<p>A type which dereferences to a <code>dyn Error</code> uses <code>deref</code>. <a href="https://doc.rust-lang.org/core/error/trait.Error.html#method.source"><code>Error::source</code></a>
+returns the error it dereferences to, so its causes are kept, where
+<code>display</code> would only report the outermost message:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+<span class="kw">use </span>std::num::ParseIntError;
+<span class="kw">use </span>std::ops::Deref;
+
+<span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Source&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Loading config"</span>)]
+</span><span class="kw">struct </span>Message;
+
+<span class="doccomment">/// Like `anyhow::Error`, which doesn't implement `Error` itself.
+</span><span class="attr">#[derive(Debug)]
+</span><span class="kw">struct </span>Report(Box&lt;<span class="kw">dyn </span>std::error::Error + Send + Sync&gt;);
+
+<span class="kw">impl </span>Deref <span class="kw">for </span>Report {
+    <span class="kw">type </span>Target = <span class="kw">dyn </span>std::error::Error + Send + Sync;
+
+    <span class="kw">fn </span>deref(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span><span class="self">Self</span>::Target {
+        <span class="kw-2">&amp;*</span><span class="self">self</span>.<span class="number">0
+    </span>}
+}
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>ParseError {
+    message: ParseMessage,
+    source: <span class="prelude-ty">Option</span>&lt;ParseSource&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Parsing port"</span>)]
+</span><span class="kw">struct </span>ParseMessage;
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>ParseSource {
+    Int(ParseIntError),
+}
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Source {
+    <span class="attr">#[source(deref)]
+    </span>Report(Report),
+}
+
+<span class="kw">fn </span>port(text: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;u16, Report&gt; {
+    <span class="kw">let </span>port = text.parse().context(ParseMessage);
+    port.map_err(|error| Report(Box::new(error)))
+}
+
+<span class="kw">fn </span>load(text: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;u16, Error&gt; {
+    port(text).context(Message)
+}
+
+<span class="macro">assert_eq!</span>(load(<span class="string">"8080"</span>).unwrap(), <span class="number">8080</span>);
+
+<span class="kw">let </span>error = load(<span class="string">"http"</span>).unwrap_err();
+<span class="macro">assert!</span>(error.source().unwrap().is::&lt;ParseError&gt;());
+<span class="macro">assert_eq!</span>(
+    <span class="macro">format!</span>(<span class="string">"{error:#}"</span>),
+    <span class="string">"Loading config: Parsing port: invalid digit found in string"
+</span>);</code></pre></div>
+<p>A variant without <code>From</code> is picked by hand:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::error::Error <span class="kw">as _</span>;
+
+<span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+    source: <span class="prelude-ty">Option</span>&lt;Source&gt;,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Running script"</span>)]
+</span><span class="kw">struct </span>Message;
+
+<span class="attr">#[derive(Debug, because::Source)]
+</span><span class="kw">enum </span>Source {
+    <span class="attr">#[source(display)]
+    </span>Syntax(String),
+    <span class="attr">#[source(display, no_from)]
+    </span>Runtime(String),
+}
+
+<span class="kw">let </span>result = <span class="prelude-val">Err</span>::&lt;(), <span class="kw">_</span>&gt;(String::from(<span class="string">"unexpected `}`"</span>));
+<span class="kw">let </span>error = result.context(Message).unwrap_err();
+<span class="macro">assert!</span>(<span class="macro">matches!</span>(error.source, <span class="prelude-val">Some</span>(Source::Syntax(<span class="kw">_</span>))));
+
+<span class="kw">let </span>result = <span class="prelude-val">Err</span>::&lt;(), <span class="kw">_</span>&gt;(String::from(<span class="string">"out of memory"</span>));
+<span class="kw">let </span>error = result.map_err(Source::Runtime).context(Message).unwrap_err();
+<span class="macro">assert!</span>(<span class="macro">matches!</span>(error.source, <span class="prelude-val">Some</span>(Source::Runtime(<span class="kw">_</span>))));
+<span class="macro">assert_eq!</span>(error.source().unwrap().to_string(), <span class="string">"out of memory"</span>);</code></pre></div></div></details></section></div></main></body></html>

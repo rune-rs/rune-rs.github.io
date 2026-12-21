@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Derive `Display` for a message type. See the crate documentation and manual for a walkthrough."><title>Message in because_macros - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="because_macros" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (47a8f579a 2026-12-20)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc derive"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Message</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../because_macros/index.html">because_<wbr>macros</a><span class="version">0.2.3</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Message</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate because_<wbr>macros</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">because_macros</a></div><h1>Derive Macro <span class="derive">Message</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/because_macros/lib.rs.html#630-632">Source</a> </span></div><pre class="rust item-decl"><code>#[derive(Message)]
+{
+    <span class="comment">// Attributes available to this derive:</span>
+    #[message]
+}
+</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Derive <code>Display</code> for a message type. See the <a href="https://docs.rs/because">crate documentation</a> and
+<a href="https://udoprog.github.io/because/#/manual/messages">manual</a> for a
+walkthrough.</p>
+<p>Messages should provide context about what the library was doing when an
+error occurred—along with relevant inputs like a path, key, or value—leaving
+the underlying reason to <a href="derive.Source.html" title="derive because_macros::Source"><code>Source</code></a>. Short action phrases such as
+<code>"Reading {path}"</code> or <code>"Parsing port {0:?}"</code> compose cleanly in multi-layer
+error chains; when an error has no source, state the condition directly
+(such as <code>"Missing header"</code>).</p>
+<p>Put <code>#[message("...")]</code> on every variant of an enum, or on a struct itself.
+The format string works like <a href="https://doc.rust-lang.org/std/macro.format.html"><code>format!</code></a> and reads the fields directly:</p>
+<ul>
+<li><code>{name}</code> formats the named field <code>name</code>.</li>
+<li><code>{0}</code>, <code>{1}</code>, … format unnamed fields by position.</li>
+<li><code>{}</code> formats the next unnamed field, starting from <code>0</code>.</li>
+</ul>
+<p>All <a href="https://doc.rust-lang.org/std/fmt/index.html"><code>std::fmt</code></a> specifiers work (such as <code>{0:?}</code> and <code>{name:&gt;width$}</code>), and
+unreferenced fields don’t need to implement <code>Display</code> or <code>Debug</code>.</p>
+<p>With the <code>std</code> feature, a field of type <a href="https://doc.rust-lang.org/std/path/struct.Path.html"><code>Path</code></a>, <a href="https://doc.rust-lang.org/std/path/struct.PathBuf.html"><code>PathBuf</code></a>, or a
+reference or smart pointer to one is formatted automatically with
+<a href="https://doc.rust-lang.org/std/path/struct.Path.html#method.display"><code>Path::display</code></a>.</p>
+<p>Extra expressions can be passed after the format string, referring to fields
+with <code>.name</code> or <code>.0</code> (for example <code>.name.len()</code> or <code>max(.0, .1)</code>):</p>
+<ul>
+<li>A named argument (<code>len = .0.len()</code>) is referenced as <code>{len}</code> and shadows a
+field with the same name.</li>
+<li>Positional arguments are used by <code>{}</code>, which then stops referring to
+fields. On unnamed fields, <code>{0}</code> cannot be used alongside positional
+arguments.</li>
+</ul>
+<p>Generic parameters and <code>where</code> clauses are not supported.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>An enum has one message for each variant:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: Message,
+}
+
+<span class="attr">#[derive(because::Message)]
+</span><span class="kw">enum </span>Message {
+    <span class="attr">#[message(<span class="string">"Missing header"</span>)]
+    </span>MissingHeader,
+    <span class="attr">#[message(<span class="string">"Missing key {0:?} in section {1}"</span>)]
+    </span>MissingKey(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, u32),
+    <span class="attr">#[message(<span class="string">"Missing byte at {offset:#x}"</span>)]
+    </span>MissingByte { offset: usize },
+}
+
+<span class="kw">fn </span>byte(bytes: <span class="kw-2">&amp;</span>[u8], offset: usize) -&gt; <span class="prelude-ty">Result</span>&lt;u8, Error&gt; {
+    bytes.get(offset).copied().context(Message::MissingByte { offset })
+}
+
+<span class="macro">assert_eq!</span>(byte(<span class="string">b"abc"</span>, <span class="number">1</span>).unwrap(), <span class="string">b'b'</span>);
+<span class="macro">assert_eq!</span>(byte(<span class="string">b"abc"</span>, <span class="number">16</span>).unwrap_err().to_string(), <span class="string">"Missing byte at 0x10"</span>);
+
+<span class="macro">assert_eq!</span>(Message::MissingHeader.to_string(), <span class="string">"Missing header"</span>);
+
+<span class="kw">let </span>message = Message::MissingKey(<span class="string">"name"</span>, <span class="number">2</span>);
+<span class="macro">assert_eq!</span>(message.to_string(), <span class="string">"Missing key \"name\" in section 2"</span>);</code></pre></div>
+<p>A struct has a single one:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>because::Context;
+
+<span class="attr">#[derive(because::Error)]
+</span><span class="kw">struct </span>Error {
+    message: MissingUser,
+}
+
+<span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Missing user {id}"</span>)]
+</span><span class="kw">struct </span>MissingUser {
+    id: u32,
+}
+
+<span class="kw">let </span>error = <span class="prelude-val">None</span>::&lt;<span class="kw-2">&amp;</span>str&gt;.context(MissingUser { id: <span class="number">42 </span>}).unwrap_err();
+<span class="macro">assert_eq!</span>(error.to_string(), <span class="string">"Missing user 42"</span>);</code></pre></div>
+<p>Unnamed fields can be used in order, by number, or both. The width and the
+precision can be fields too:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(because::Message)]
+</span><span class="kw">enum </span>Message {
+    <span class="attr">#[message(<span class="string">"Copying {} to {}"</span>)]
+    </span>Copying(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str),
+    <span class="attr">#[message(<span class="string">"Replacing {1} with {0}"</span>)]
+    </span>Replacing(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str),
+    <span class="attr">#[message(<span class="string">"Padding {0:0&gt;1$}"</span>)]
+    </span>Padding(u32, usize),
+}
+
+<span class="macro">assert_eq!</span>(Message::Copying(<span class="string">"a"</span>, <span class="string">"b"</span>).to_string(), <span class="string">"Copying a to b"</span>);
+<span class="macro">assert_eq!</span>(Message::Replacing(<span class="string">"a"</span>, <span class="string">"b"</span>).to_string(), <span class="string">"Replacing b with a"</span>);
+<span class="macro">assert_eq!</span>(Message::Padding(<span class="number">7</span>, <span class="number">3</span>).to_string(), <span class="string">"Padding 007"</span>);</code></pre></div>
+<p>Paths are displayed like any other field, and only need <code>display()</code> in the
+arguments:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>std::path::{Path, PathBuf};
+
+<span class="attr">#[derive(because::Message)]
+</span><span class="kw">enum </span>Message {
+    <span class="attr">#[message(<span class="string">"Reading {0}"</span>)]
+    </span>Reading(PathBuf),
+    <span class="attr">#[message(<span class="string">"Writing {path}"</span>)]
+    </span>Writing { path: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Path },
+    <span class="attr">#[message(<span class="string">"Creating {name}"</span>, name = .<span class="number">0</span>.with_extension(<span class="string">"txt"</span>).display())]
+    </span>Creating(PathBuf),
+}
+
+<span class="kw">let </span>message = Message::Reading(PathBuf::from(<span class="string">"a.txt"</span>));
+<span class="macro">assert_eq!</span>(message.to_string(), <span class="string">"Reading a.txt"</span>);
+
+<span class="kw">let </span>message = Message::Writing { path: Path::new(<span class="string">"b.txt"</span>) };
+<span class="macro">assert_eq!</span>(message.to_string(), <span class="string">"Writing b.txt"</span>);
+
+<span class="kw">let </span>message = Message::Creating(PathBuf::from(<span class="string">"c"</span>));
+<span class="macro">assert_eq!</span>(message.to_string(), <span class="string">"Creating c.txt"</span>);</code></pre></div>
+<p>Arguments can be any expression, and use the fields and whatever is in scope:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">const </span>MAX: usize = <span class="number">4</span>;
+
+<span class="attr">#[derive(because::Message)]
+</span><span class="kw">enum </span>Message {
+    <span class="attr">#[message(<span class="string">"Sending {} bytes"</span>, .<span class="number">0</span>.len())]
+    </span>Sending(Vec&lt;u8&gt;),
+    <span class="attr">#[message(<span class="string">"Sending {len} bytes to {0}"</span>, len = .<span class="number">1</span>.len())]
+    </span>SendingTo(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, Vec&lt;u8&gt;),
+    <span class="attr">#[message(<span class="string">"Expected at most {max} bytes, but got {}"</span>, .actual, max = MAX)]
+    </span>TooLong { actual: usize },
+}
+
+<span class="macro">assert_eq!</span>(Message::Sending(<span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">2</span>]).to_string(), <span class="string">"Sending 2 bytes"</span>);
+
+<span class="kw">let </span>message = Message::SendingTo(<span class="string">"server"</span>, <span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">2</span>]);
+<span class="macro">assert_eq!</span>(message.to_string(), <span class="string">"Sending 2 bytes to server"</span>);
+
+<span class="kw">let </span>message = Message::TooLong { actual: <span class="number">5 </span>};
+<span class="macro">assert_eq!</span>(message.to_string(), <span class="string">"Expected at most 4 bytes, but got 5"</span>);</code></pre></div>
+<p>A placeholder that doesn’t refer to anything is an error:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(because::Message)]
+#[message(<span class="string">"Copying {} to {}"</span>)]
+</span><span class="kw">struct </span>Copying(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str);</code></pre></div></div></details></section></div></main></body></html>

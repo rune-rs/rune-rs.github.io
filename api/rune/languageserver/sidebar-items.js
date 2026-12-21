@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["builder"],"mod":["envelope"],"struct":["Builder","LanguageServer","Unset"]};
+window.SIDEBAR_ITEMS = {"fn":["builder"],"mod":["envelope"],"struct":["Builder","Error","LanguageServer","Unset"]};
