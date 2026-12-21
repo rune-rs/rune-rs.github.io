@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/plist-1.10.5/src/stream/xml_writer.rs`."><title>xml_writer.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="plist" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (1e69bab43 2026-12-19)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">plist/stream/</div>xml_writer.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span>base64::{Engine, engine::general_purpose::STANDARD <span class="kw">as </span>BASE64_STANDARD};
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/plist-1.11.0/src/stream/xml_writer.rs`."><title>xml_writer.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-929047c3.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="plist" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (47a8f579a 2026-12-20)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-05fad80c.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-a32527b5.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">plist/stream/</div>xml_writer.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span>base64::{Engine, engine::general_purpose::STANDARD <span class="kw">as </span>BASE64_STANDARD};
 <a href=#2 id=2 data-nosnippet>2</a><span class="kw">use </span>quick_xml::{
 <a href=#3 id=3 data-nosnippet>3</a>    Error <span class="kw">as </span>XmlWriterError, Writer <span class="kw">as </span>EventWriter,
 <a href=#4 id=4 data-nosnippet>4</a>    events::{BytesEnd, BytesStart, BytesText, Event <span class="kw">as </span>XmlEvent},
@@ -10,7 +10,7 @@
 <a href=#10 id=10 data-nosnippet>10</a>
 <a href=#11 id=11 data-nosnippet>11</a><span class="kw">use crate</span>::{
 <a href=#12 id=12 data-nosnippet>12</a>    Date, Integer, Uid,
-<a href=#13 id=13 data-nosnippet>13</a>    error::{<span class="self">self</span>, Error, ErrorKind, EventKind, from_io_without_position},
+<a href=#13 id=13 data-nosnippet>13</a>    error::{Error, ErrorKind, EventKind, from_io_without_position},
 <a href=#14 id=14 data-nosnippet>14</a>    stream::{Writer, XmlWriteOptions},
 <a href=#15 id=15 data-nosnippet>15</a>};
 <a href=#16 id=16 data-nosnippet>16</a>
@@ -106,7 +106,7 @@
 <a href=#106 id=106 data-nosnippet>106</a>                <span class="self">self</span>.xml_writer
 <a href=#107 id=107 data-nosnippet>107</a>                    .get_mut()
 <a href=#108 id=108 data-nosnippet>108</a>                    .write_all(XML_PROLOGUE)
-<a href=#109 id=109 data-nosnippet>109</a>                    .map_err(error::from_io_without_position)<span class="question-mark">?</span>;
+<a href=#109 id=109 data-nosnippet>109</a>                    .map_err(from_io_without_position)<span class="question-mark">?</span>;
 <a href=#110 id=110 data-nosnippet>110</a>            }
 <a href=#111 id=111 data-nosnippet>111</a>
 <a href=#112 id=112 data-nosnippet>112</a>            <span class="self">self</span>.started_plist = <span class="bool-val">true</span>;
@@ -122,13 +122,13 @@
 <a href=#122 id=122 data-nosnippet>122</a>                </span><span class="self">self</span>.xml_writer
 <a href=#123 id=123 data-nosnippet>123</a>                    .get_mut()
 <a href=#124 id=124 data-nosnippet>124</a>                    .write_all(<span class="string">b"\n&lt;/plist&gt;"</span>)
-<a href=#125 id=125 data-nosnippet>125</a>                    .map_err(error::from_io_without_position)<span class="question-mark">?</span>;
+<a href=#125 id=125 data-nosnippet>125</a>                    .map_err(from_io_without_position)<span class="question-mark">?</span>;
 <a href=#126 id=126 data-nosnippet>126</a>            }
 <a href=#127 id=127 data-nosnippet>127</a>
 <a href=#128 id=128 data-nosnippet>128</a>            <span class="self">self</span>.xml_writer
 <a href=#129 id=129 data-nosnippet>129</a>                .get_mut()
 <a href=#130 id=130 data-nosnippet>130</a>                .flush()
-<a href=#131 id=131 data-nosnippet>131</a>                .map_err(error::from_io_without_position)<span class="question-mark">?</span>;
+<a href=#131 id=131 data-nosnippet>131</a>                .map_err(from_io_without_position)<span class="question-mark">?</span>;
 <a href=#132 id=132 data-nosnippet>132</a>        }
 <a href=#133 id=133 data-nosnippet>133</a>
 <a href=#134 id=134 data-nosnippet>134</a>        <span class="prelude-val">Ok</span>(())
@@ -240,7 +240,7 @@
 <a href=#240 id=240 data-nosnippet>240</a>        })
 <a href=#241 id=241 data-nosnippet>241</a>    }
 <a href=#242 id=242 data-nosnippet>242</a>
-<a href=#243 id=243 data-nosnippet>243</a>    <span class="kw">fn </span>write_data(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: Cow&lt;[u8]&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#243 id=243 data-nosnippet>243</a>    <span class="kw">fn </span>write_data(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: Cow&lt;<span class="lifetime">'_</span>, [u8]&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
 <a href=#244 id=244 data-nosnippet>244</a>        <span class="self">self</span>.write_value_event(EventKind::Data, |this| {
 <a href=#245 id=245 data-nosnippet>245</a>            this.xml_writer
 <a href=#246 id=246 data-nosnippet>246</a>                .create_element(<span class="string">"data"</span>)
@@ -276,7 +276,7 @@
 <a href=#276 id=276 data-nosnippet>276</a>        })
 <a href=#277 id=277 data-nosnippet>277</a>    }
 <a href=#278 id=278 data-nosnippet>278</a>
-<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">fn </span>write_string(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: Cow&lt;str&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
+<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">fn </span>write_string(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: Cow&lt;<span class="lifetime">'_</span>, str&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(), Error&gt; {
 <a href=#280 id=280 data-nosnippet>280</a>        <span class="self">self</span>.handle_pending_collection()<span class="question-mark">?</span>;
 <a href=#281 id=281 data-nosnippet>281</a>        <span class="self">self</span>.write_event(|this| {
 <a href=#282 id=282 data-nosnippet>282</a>            <span class="kw">if </span>this.expecting_key {
@@ -300,7 +300,7 @@
 <a href=#300 id=300 data-nosnippet>300</a>        <span class="kw">match </span>err {
 <a href=#301 id=301 data-nosnippet>301</a>            XmlWriterError::Io(err) =&gt; <span class="kw">match </span>std::sync::Arc::try_unwrap(err) {
 <a href=#302 id=302 data-nosnippet>302</a>                <span class="prelude-val">Ok</span>(err) =&gt; ErrorKind::Io(err),
-<a href=#303 id=303 data-nosnippet>303</a>                <span class="prelude-val">Err</span>(err) =&gt; ErrorKind::Io(std::io::Error::from(err.kind())),
+<a href=#303 id=303 data-nosnippet>303</a>                <span class="prelude-val">Err</span>(err) =&gt; ErrorKind::Io(io::Error::from(err.kind())),
 <a href=#304 id=304 data-nosnippet>304</a>            }
 <a href=#305 id=305 data-nosnippet>305</a>            .without_position(),
 <a href=#306 id=306 data-nosnippet>306</a>            <span class="kw">_ </span>=&gt; <span class="macro">unreachable!</span>(),
@@ -377,7 +377,7 @@
 <a href=#377 id=377 data-nosnippet>377</a>            Event::String(<span class="string">"Data"</span>.into()),
 <a href=#378 id=378 data-nosnippet>378</a>            Event::Data(<span class="macro">vec!</span>[<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">190</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">3</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">30</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>].into()),
 <a href=#379 id=379 data-nosnippet>379</a>            Event::String(<span class="string">"Birthdate"</span>.into()),
-<a href=#380 id=380 data-nosnippet>380</a>            Event::Date(<span class="kw">super</span>::Date::from_xml_format(<span class="string">"1981-05-16T11:32:06Z"</span>).unwrap()),
+<a href=#380 id=380 data-nosnippet>380</a>            Event::Date(Date::from_xml_format(<span class="string">"1981-05-16T11:32:06Z"</span>).unwrap()),
 <a href=#381 id=381 data-nosnippet>381</a>            Event::String(<span class="string">"Comment"</span>.into()),
 <a href=#382 id=382 data-nosnippet>382</a>            Event::String(<span class="string">"2 &lt; 3"</span>.into()), <span class="comment">// make sure characters are escaped
 <a href=#383 id=383 data-nosnippet>383</a>            </span>Event::String(<span class="string">"BiggestNumber"</span>.into()),
