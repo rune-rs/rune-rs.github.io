@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/rune/src/fmt/output.rs`."><title>output.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rune" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rune/fmt/</div>output.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span>core::mem::take;
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/rune/src/fmt/output.rs`."><title>output.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="rune" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (69d1f356e 2026-12-27)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">rune/fmt/</div>output.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span>core::mem::take;
 <a href=#2 id=2 data-nosnippet>2</a>
 <a href=#3 id=3 data-nosnippet>3</a><span class="kw">use </span>unicode_ident::is_xid_continue;
 <a href=#4 id=4 data-nosnippet>4</a>
@@ -557,27 +557,33 @@
 <a href=#557 id=557 data-nosnippet>557</a>            <span class="self">self</span>.lines = <span class="number">0</span>;
 <a href=#558 id=558 data-nosnippet>558</a>        }
 <a href=#559 id=559 data-nosnippet>559</a>
-<a href=#560 id=560 data-nosnippet>560</a>        <span class="kw">if </span><span class="self">self</span>.ws {
-<a href=#561 id=561 data-nosnippet>561</a>            <span class="self">self</span>.o.str(WS).with_span(<span class="self">self</span>.span)<span class="question-mark">?</span>;
-<a href=#562 id=562 data-nosnippet>562</a>            <span class="self">self</span>.ws = <span class="bool-val">false</span>;
-<a href=#563 id=563 data-nosnippet>563</a>        }
-<a href=#564 id=564 data-nosnippet>564</a>
-<a href=#565 id=565 data-nosnippet>565</a>        <span class="kw">if </span>!preserve {
-<a href=#566 id=566 data-nosnippet>566</a>            <span class="self">self</span>.lines = <span class="number">0</span>;
-<a href=#567 id=567 data-nosnippet>567</a>            <span class="self">self</span>.use_lines = <span class="bool-val">false</span>;
-<a href=#568 id=568 data-nosnippet>568</a>        }
-<a href=#569 id=569 data-nosnippet>569</a>
-<a href=#570 id=570 data-nosnippet>570</a>        <span class="prelude-val">Ok</span>(())
-<a href=#571 id=571 data-nosnippet>571</a>    }
-<a href=#572 id=572 data-nosnippet>572</a>}
-<a href=#573 id=573 data-nosnippet>573</a>
-<a href=#574 id=574 data-nosnippet>574</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; Ignore&lt;<span class="lifetime">'a</span>&gt; <span class="kw">for </span>Formatter&lt;<span class="lifetime">'a</span>&gt; {
-<a href=#575 id=575 data-nosnippet>575</a>    <span class="kw">fn </span>error(<span class="kw-2">&amp;mut </span><span class="self">self</span>, error: Error) -&gt; alloc::Result&lt;()&gt; {
-<a href=#576 id=576 data-nosnippet>576</a>        <span class="self">self</span>.diagnostics.error(<span class="self">self</span>.source_id, error)
+<a href=#560 id=560 data-nosnippet>560</a>        <span class="comment">// Anything written on the same line would become part of the comment.
+<a href=#561 id=561 data-nosnippet>561</a>        </span><span class="kw">if </span><span class="self">self</span>.follows_line_comment() {
+<a href=#562 id=562 data-nosnippet>562</a>            <span class="self">self</span>.o.lines(<span class="self">self</span>.options.indent, <span class="self">self</span>.indent, <span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#563 id=563 data-nosnippet>563</a>            <span class="self">self</span>.ws = <span class="bool-val">false</span>;
+<a href=#564 id=564 data-nosnippet>564</a>        }
+<a href=#565 id=565 data-nosnippet>565</a>
+<a href=#566 id=566 data-nosnippet>566</a>        <span class="kw">if </span><span class="self">self</span>.ws {
+<a href=#567 id=567 data-nosnippet>567</a>            <span class="self">self</span>.o.str(WS).with_span(<span class="self">self</span>.span)<span class="question-mark">?</span>;
+<a href=#568 id=568 data-nosnippet>568</a>            <span class="self">self</span>.ws = <span class="bool-val">false</span>;
+<a href=#569 id=569 data-nosnippet>569</a>        }
+<a href=#570 id=570 data-nosnippet>570</a>
+<a href=#571 id=571 data-nosnippet>571</a>        <span class="kw">if </span>!preserve {
+<a href=#572 id=572 data-nosnippet>572</a>            <span class="self">self</span>.lines = <span class="number">0</span>;
+<a href=#573 id=573 data-nosnippet>573</a>            <span class="self">self</span>.use_lines = <span class="bool-val">false</span>;
+<a href=#574 id=574 data-nosnippet>574</a>        }
+<a href=#575 id=575 data-nosnippet>575</a>
+<a href=#576 id=576 data-nosnippet>576</a>        <span class="prelude-val">Ok</span>(())
 <a href=#577 id=577 data-nosnippet>577</a>    }
-<a href=#578 id=578 data-nosnippet>578</a>
-<a href=#579 id=579 data-nosnippet>579</a>    <span class="kw">fn </span>ignore(<span class="kw-2">&amp;mut </span><span class="self">self</span>, node: Node&lt;<span class="lifetime">'a</span>&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
-<a href=#580 id=580 data-nosnippet>580</a>        Formatter::ignore(<span class="self">self</span>, node)
-<a href=#581 id=581 data-nosnippet>581</a>    }
-<a href=#582 id=582 data-nosnippet>582</a>}
+<a href=#578 id=578 data-nosnippet>578</a>}
+<a href=#579 id=579 data-nosnippet>579</a>
+<a href=#580 id=580 data-nosnippet>580</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; Ignore&lt;<span class="lifetime">'a</span>&gt; <span class="kw">for </span>Formatter&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#581 id=581 data-nosnippet>581</a>    <span class="kw">fn </span>error(<span class="kw-2">&amp;mut </span><span class="self">self</span>, error: Error) -&gt; alloc::Result&lt;()&gt; {
+<a href=#582 id=582 data-nosnippet>582</a>        <span class="self">self</span>.diagnostics.error(<span class="self">self</span>.source_id, error)
+<a href=#583 id=583 data-nosnippet>583</a>    }
+<a href=#584 id=584 data-nosnippet>584</a>
+<a href=#585 id=585 data-nosnippet>585</a>    <span class="kw">fn </span>ignore(<span class="kw-2">&amp;mut </span><span class="self">self</span>, node: Node&lt;<span class="lifetime">'a</span>&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#586 id=586 data-nosnippet>586</a>        Formatter::ignore(<span class="self">self</span>, node)
+<a href=#587 id=587 data-nosnippet>587</a>    }
+<a href=#588 id=588 data-nosnippet>588</a>}
 </code></pre></div></section></main></body></html>
