@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Event"],"mod":["attributes"],"struct":["BytesCData","BytesDecl","BytesEnd","BytesPI","BytesRef","BytesStart","BytesText","CDataIterator"]};
+window.SIDEBAR_ITEMS = {"enum":["Event"],"mod":["attributes"],"struct":["BytesCData","BytesComment","BytesDecl","BytesEnd","BytesPI","BytesRef","BytesStart","BytesText","CDataIterator"]};
