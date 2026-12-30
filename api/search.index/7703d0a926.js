@@ -1,1 +1,0 @@
-rn_("IcIBANel4KUJAFsE1wABuIondoASPgBkcnQ=")

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"derive":["Decode"],"enum":["Skip","TryFastDecode"],"struct":["SizeHint"],"trait":["AsDecoder","Decode","DecodeBytes","DecodeOwned","DecodePacked","DecodeSliceBuilder","DecodeTrace","DecodeUnsized","DecodeUnsizedBytes","Decoder","EntriesDecoder","EntryDecoder","MapDecoder","SequenceDecoder","UnsizedVisitor","VariantDecoder","Visitor"]};

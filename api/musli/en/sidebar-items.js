@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"derive":["Encode"],"enum":["TryFastEncode"],"trait":["Encode","EncodeBytes","EncodePacked","EncodeTrace","Encoder","EntriesEncoder","EntryEncoder","MapEncoder","SequenceEncoder","VariantEncoder"]};
